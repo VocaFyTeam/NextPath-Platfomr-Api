@@ -78,7 +78,8 @@ builder.Services.AddDbContext<AppDbContext>((serviceProvider, options) =>
 
     options.UseMySQL(connectionString)
         .UseLoggerFactory(serviceProvider.GetRequiredService<ILoggerFactory>())
-        .ConfigureWarnings(warnings => warnings.Ignore(CoreEventId.NoEntityTypeConfigurationsWarning))
+        .ConfigureWarnings(warnings => warnings
+            .Ignore(CoreEventId.NoEntityTypeConfigurationsWarning))
         .EnableDetailedErrors();
 
 });
@@ -107,13 +108,17 @@ builder.Services.AddScoped<IUserRepository, UserRepository>();
 builder.Services.AddScoped<IStudentRepository, StudentRepository>();
 builder.Services.AddScoped<IPsychologistRepository, PsychologistRepository>();
 builder.Services.AddScoped<IPasswordResetTokenRepository, PasswordResetTokenRepository>();
+builder.Services.AddScoped<IStudentRequestRepository, StudentRequestRepository>();
+builder.Services.AddScoped<IPsychologistStudentAssignmentRepository, PsychologistStudentAssignmentRepository>();
 builder.Services.AddScoped<IUserCommandService, UserCommandService>();
 builder.Services.AddScoped<IPasswordResetCommandService, PasswordResetCommandService>();
 builder.Services.AddScoped<IStudentCommandService, StudentCommandService>();
 builder.Services.AddScoped<IPsychologistCommandService, PsychologistCommandService>();
+builder.Services.AddScoped<ILinkingCommandService, LinkingCommandService>();
 builder.Services.AddScoped<IUserQueryService, UserQueryService>();
 builder.Services.AddScoped<IStudentQueryService, StudentQueryService>();
 builder.Services.AddScoped<IPsychologistQueryService, PsychologistQueryService>();
+builder.Services.AddScoped<ILinkingQueryService, LinkingQueryService>();
 builder.Services.AddScoped<ITokenService, TokenService>();
 builder.Services.AddScoped<IHashingService, HashingService>();
 builder.Services.AddScoped<IPasswordResetNotificationService, LoggingPasswordResetNotificationService>();

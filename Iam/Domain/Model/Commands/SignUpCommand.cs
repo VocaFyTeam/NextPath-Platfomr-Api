@@ -8,4 +8,6 @@ public record SignUpCommand(
     string? CurrentCycle,
     string? LinkedPsychologistCode,
     string? ProfessionalLicense,
-    string? Specialty);
+    string? Specialty,
+    string? FirstName = null,
+    string? LastName = null);

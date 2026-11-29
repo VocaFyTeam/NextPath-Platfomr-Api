@@ -7,7 +7,7 @@ public static class IamCommandFromResourceAssembler
 {
     public static SignUpCommand ToCommandFromResource(SignUpResource r) =>
         new(r.Email, r.Password, r.Role, r.SchoolOrUniversity, r.CurrentCycle, r.LinkedPsychologistCode,
-            r.ProfessionalLicense, r.Specialty);
+            r.ProfessionalLicense, r.Specialty, r.FirstName, r.LastName);
 
     public static SignInCommand ToCommandFromResource(SignInResource r) => new(r.Email, r.Password);
 
@@ -22,5 +22,13 @@ public static class IamCommandFromResourceAssembler
 
     public static UpdatePsychologistCommand ToCommandFromResource(Guid psychologistId, Guid requesterUserId,
         UpdatePsychologistResource r) =>
-        new(psychologistId, requesterUserId, r.ProfessionalLicense, r.Specialty);
+        new(psychologistId, requesterUserId, r.ProfessionalLicense, r.Specialty, r.Description, r.AvailabilityNote);
+
+    public static UpdatePsychologistCapacityCommand ToCommandFromResource(Guid psychologistId, Guid requesterUserId,
+        UpdatePsychologistCapacityResource r) =>
+        new(psychologistId, requesterUserId, r.MaxStudents, r.IsAcceptingRequests);
+
+    public static SendStudentRequestCommand ToCommandFromResource(Guid requesterUserId,
+        CreateStudentRequestResource r) =>
+        new(requesterUserId, r.PsychologistId, r.Message);
 }

@@ -12,7 +12,6 @@ namespace VocaFy.NextPath.Platform.Iam.Application.Internal.CommandServices;
 
 public class StudentCommandService(
     IStudentRepository studentRepository,
-    IPsychologistRepository psychologistRepository,
     IUnitOfWork unitOfWork)
     : IStudentCommandService
 {
@@ -24,12 +23,13 @@ public class StudentCommandService(
         if (student.UserId.Value != command.RequesterUserId)
             return Result<Student>.Failure(IamErrors.ProfileOwnershipRequired, IamError.ProfileOwnershipRequired);
 
+        // The link is managed by support requests / assignments (it mirrors the active assignment). Sending the
+        // current value (or omitting it) is accepted so existing clients keep working; changing it is not.
         var linkingCode = Psychologist.NormalizeLinkingCode(command.LinkedPsychologistCode);
-        if (linkingCode is not null &&
-            !await psychologistRepository.ExistsByUniqueLinkingCodeAsync(linkingCode, cancellationToken))
-            return Result<Student>.Failure(IamErrors.InvalidLinkingCode, IamError.InvalidLinkingCode);
+        if (command.LinkedPsychologistCode is not null && linkingCode != student.LinkedPsychologistCode)
+            return Result<Student>.Failure(IamErrors.LinkChangeRequiresRequest, IamError.LinkChangeRequiresRequest);
 
-        student.UpdateProfile(command.SchoolOrUniversity, command.CurrentCycle).LinkToPsychologist(linkingCode);
+        student.UpdateProfile(command.SchoolOrUniversity, command.CurrentCycle);
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<Student>.Success(student);
     }

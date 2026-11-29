@@ -8,7 +8,8 @@ namespace VocaFy.NextPath.Platform.Iam.Application.Acl;
 public class IamContextFacade(
     IUserQueryService userQueryService,
     IStudentQueryService studentQueryService,
-    IPsychologistQueryService psychologistQueryService)
+    IPsychologistQueryService psychologistQueryService,
+    ILinkingQueryService linkingQueryService)
     : IIamContextFacade
 {
     public async Task<Guid> FetchPsychologistIdByUserId(Guid userId, CancellationToken cancellationToken)
@@ -44,4 +45,8 @@ public class IamContextFacade(
         var user = await userQueryService.Handle(new GetUserByIdQuery(new UserId(userId)), cancellationToken);
         return user?.Email ?? string.Empty;
     }
+
+    public async Task<bool> HasActiveAssignment(Guid psychologistId, Guid studentId,
+        CancellationToken cancellationToken) =>
+        await linkingQueryService.HasActiveAssignment(psychologistId, studentId, cancellationToken);
 }

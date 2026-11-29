@@ -612,6 +612,31 @@ namespace VocaFy.NextPath.Platform.Migrations
                         .HasColumnType("char(36)")
                         .HasColumnName("psychologist_id");
 
+                    b.Property<string>("AvailabilityNote")
+                        .IsRequired()
+                        .HasMaxLength(255)
+                        .HasColumnType("varchar(255)")
+                        .HasColumnName("availability_note");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("varchar(1000)")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsAcceptingRequests")
+                        .HasColumnType("tinyint(1)")
+                        .HasColumnName("is_accepting_requests");
+
+                    b.Property<int>("LinkVersion")
+                        .IsConcurrencyToken()
+                        .HasColumnType("int")
+                        .HasColumnName("link_version");
+
+                    b.Property<int>("MaxStudents")
+                        .HasColumnType("int")
+                        .HasColumnName("max_students");
+
                     b.Property<string>("ProfessionalLicense")
                         .IsRequired()
                         .HasMaxLength(100)
@@ -646,6 +671,69 @@ namespace VocaFy.NextPath.Platform.Migrations
                         .HasDatabaseName("i_x_psychologists_user_id");
 
                     b.ToTable("psychologists");
+                });
+
+            modelBuilder.Entity("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.PsychologistStudentAssignment", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("assignment_id");
+
+                    b.Property<Guid?>("ActiveStudentKey")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("active_student_key");
+
+                    b.Property<string>("EndReason")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("end_reason");
+
+                    b.Property<DateTimeOffset?>("EndedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("ended_at");
+
+                    b.Property<string>("EndedBy")
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("ended_by");
+
+                    b.Property<Guid?>("OriginRequestId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("origin_request_id");
+
+                    b.Property<Guid>("PsychologistId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("psychologist_id");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_psychologist_student_assignments");
+
+                    b.HasIndex("ActiveStudentKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_assignments_active_student");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_assignments_student");
+
+                    b.HasIndex("PsychologistId", "Status")
+                        .HasDatabaseName("ix_assignments_psychologist_status");
+
+                    b.ToTable("psychologist_student_assignments");
                 });
 
             modelBuilder.Entity("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.Student", b =>
@@ -685,6 +773,60 @@ namespace VocaFy.NextPath.Platform.Migrations
                     b.ToTable("students");
                 });
 
+            modelBuilder.Entity("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.StudentRequest", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("student_request_id");
+
+                    b.Property<string>("Message")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("varchar(500)")
+                        .HasColumnName("message");
+
+                    b.Property<Guid?>("PendingStudentKey")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("pending_student_key");
+
+                    b.Property<Guid>("PsychologistId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("psychologist_id");
+
+                    b.Property<DateTimeOffset>("RequestedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("requested_at");
+
+                    b.Property<DateTimeOffset?>("RespondedAt")
+                        .HasColumnType("datetime")
+                        .HasColumnName("responded_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasMaxLength(20)
+                        .HasColumnType("varchar(20)")
+                        .HasColumnName("status");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("student_id");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_student_requests");
+
+                    b.HasIndex("PendingStudentKey")
+                        .IsUnique()
+                        .HasDatabaseName("ux_student_requests_pending_student");
+
+                    b.HasIndex("StudentId")
+                        .HasDatabaseName("ix_student_requests_student");
+
+                    b.HasIndex("PsychologistId", "Status")
+                        .HasDatabaseName("ix_student_requests_psychologist_status");
+
+                    b.ToTable("student_requests");
+                });
+
             modelBuilder.Entity("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.User", b =>
                 {
                     b.Property<Guid>("Id")
@@ -701,9 +843,21 @@ namespace VocaFy.NextPath.Platform.Migrations
                         .HasColumnType("varchar(255)")
                         .HasColumnName("email");
 
+                    b.Property<string>("FirstName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("first_name");
+
                     b.Property<bool>("IsSessionActive")
                         .HasColumnType("tinyint(1)")
                         .HasColumnName("is_session_active");
+
+                    b.Property<string>("LastName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("varchar(100)")
+                        .HasColumnName("last_name");
 
                     b.Property<string>("PasswordHash")
                         .IsRequired()
@@ -1383,6 +1537,23 @@ namespace VocaFy.NextPath.Platform.Migrations
                         .HasConstraintName("f_k_psychologists__user_user_id");
                 });
 
+            modelBuilder.Entity("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.PsychologistStudentAssignment", b =>
+                {
+                    b.HasOne("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.Psychologist", null)
+                        .WithMany()
+                        .HasForeignKey("PsychologistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_assignments_psychologist");
+
+                    b.HasOne("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_assignments_student");
+                });
+
             modelBuilder.Entity("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.Student", b =>
                 {
                     b.HasOne("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.User", null)
@@ -1391,6 +1562,23 @@ namespace VocaFy.NextPath.Platform.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("f_k_students__user_user_id");
+                });
+
+            modelBuilder.Entity("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.StudentRequest", b =>
+                {
+                    b.HasOne("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.Psychologist", null)
+                        .WithMany()
+                        .HasForeignKey("PsychologistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_requests_psychologist");
+
+                    b.HasOne("VocaFy.NextPath.Platform.Iam.Domain.Model.Aggregates.Student", null)
+                        .WithMany()
+                        .HasForeignKey("StudentId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_student_requests_student");
                 });
 
             modelBuilder.Entity("VocaFy.NextPath.Platform.Monitoring.Domain.Model.Aggregates.HistoricalProfile", b =>
