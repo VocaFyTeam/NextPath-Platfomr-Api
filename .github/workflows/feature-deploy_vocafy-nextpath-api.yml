@@ -7,8 +7,8 @@ name: Build, migrate and deploy NextPath API
 on:
   push:
     branches:
-      - 'deploy'
-      - 'feature/deploy'
+      - 'develop'
+      - 'feature/develop'
   workflow_dispatch:
 
 jobs:
