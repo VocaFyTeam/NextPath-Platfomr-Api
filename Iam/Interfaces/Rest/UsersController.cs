@@ -25,6 +25,7 @@ public class UsersController(
     IUserQueryService userQueryService,
     IStudentQueryService studentQueryService,
     IPsychologistQueryService psychologistQueryService,
+    ILinkingQueryService linkingQueryService,
     IStringLocalizer<ErrorMessages> errorLocalizer,
     ProblemDetailsFactory problemDetailsFactory)
     : ControllerBase
@@ -68,8 +69,24 @@ public class UsersController(
     [HttpGet]
     [EndpointSummary("Get all users")]
     [ProducesResponseType(typeof(IEnumerable<UserResource>), StatusCodes.Status200OK)]
-    public async Task<IActionResult> GetAllUsers(CancellationToken cancellationToken)
+    public async Task<IActionResult> GetAllUsers([FromQuery] string? role, CancellationToken cancellationToken)
     {
-        return StatusCode(StatusCodes.Status403Forbidden);
+        var userId = this.GetAuthenticatedUserId();
+        if (userId is null) return Unauthorized();
+        if (role is not null && !role.Equals("student", StringComparison.OrdinalIgnoreCase))
+            return StatusCode(StatusCodes.Status403Forbidden);
+
+        var assignments = (await linkingQueryService.Handle(
+                new GetAssignmentsQuery(userId.Value, EAssignmentStatus.Active), cancellationToken))
+            .Where(assignment => assignment.Psychologist.UserId == userId.Value)
+            .ToList();
+        if (assignments.Count == 0 &&
+            await psychologistQueryService.Handle(new GetPsychologistByUserIdQuery(new UserId(userId.Value)),
+                cancellationToken) is null)
+            return StatusCode(StatusCodes.Status403Forbidden);
+
+        return Ok(assignments.Select(assignment => new UserResource(assignment.Student.UserId,
+            assignment.Student.Email, "student", false, assignment.StartedAt, assignment.Student.ProfileId,
+            assignment.Student.FirstName, assignment.Student.LastName)));
     }
 }

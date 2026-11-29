@@ -78,5 +78,46 @@ public static class ModelBuilderExtensions
             });
             group.Navigation(g => g.Participants).UsePropertyAccessMode(PropertyAccessMode.Field);
         });
+
+        builder.Entity<Conversation>(conversation =>
+        {
+            conversation.HasKey(c => c.Id);
+            conversation.Property(c => c.Id)
+                .HasConversion(new StronglyTypedIdConverter<ConversationId, Guid>(id => id.Value,
+                    v => new ConversationId(v)))
+                .ValueGeneratedNever();
+            conversation.Property(c => c.StudentId).HasConversion(studentIdConverter).IsRequired();
+            conversation.Property(c => c.PsychologistId)
+                .HasConversion(new StronglyTypedIdConverter<PsychologistId, Guid>(id => id.Value,
+                    v => new PsychologistId(v)))
+                .IsRequired();
+            conversation.HasIndex(c => new { c.StudentId, c.PsychologistId }).IsUnique();
+            conversation.HasIndex(c => c.PsychologistId);
+            conversation.Property(c => c.StudentName).IsRequired().HasMaxLength(Conversation.MaxNameLength);
+            conversation.Property(c => c.PsychologistName).IsRequired().HasMaxLength(Conversation.MaxNameLength);
+            conversation.Property(c => c.StudentAvatarUrl).HasMaxLength(Conversation.MaxUrlLength);
+            conversation.Property(c => c.AvatarUrl).HasMaxLength(Conversation.MaxUrlLength);
+            conversation.Property(c => c.StartedAt).IsRequired();
+        });
+
+        builder.Entity<Message>(message =>
+        {
+            message.HasKey(m => m.Id);
+            message.Property(m => m.Id)
+                .HasConversion(new StronglyTypedIdConverter<MessageId, Guid>(id => id.Value, v => new MessageId(v)))
+                .ValueGeneratedNever();
+            message.Property(m => m.ConversationId)
+                .HasConversion(new StronglyTypedIdConverter<ConversationId, Guid>(id => id.Value,
+                    v => new ConversationId(v)))
+                .IsRequired();
+            message.HasOne<Conversation>().WithMany().HasForeignKey(m => m.ConversationId)
+                .OnDelete(DeleteBehavior.Cascade);
+            message.HasIndex(m => new { m.ConversationId, m.SentAt });
+            message.Property(m => m.SenderRole).IsRequired().HasMaxLength(20);
+            message.Property(m => m.Text).IsRequired().HasMaxLength(Message.MaxTextLength);
+            message.Property(m => m.AttachmentJson).HasColumnName("attachment").HasColumnType("text");
+            message.Property(m => m.SentAt).IsRequired();
+            message.Property(m => m.Read).IsRequired();
+        });
     }
 }

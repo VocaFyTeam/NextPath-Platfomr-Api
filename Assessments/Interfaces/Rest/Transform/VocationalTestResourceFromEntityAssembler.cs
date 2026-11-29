@@ -19,6 +19,10 @@ public static class VocationalTestResourceFromEntityAssembler
             entity.Featured,
             entity.Order,
             entity.Version,
-            entity.DurationMinutes);
+            entity.DurationMinutes,
+            AssessmentsEnumParser.ToText(entity.Status),
+            entity.AuthorPsychologistId,
+            entity.AuthorPsychologistId is null ? [] : entity.Assignments.Select(a => a.StudentId).ToList(),
+            entity.ResultsGuide);
     }
 }

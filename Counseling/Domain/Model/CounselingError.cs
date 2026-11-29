@@ -25,6 +25,9 @@ public enum CounselingError
     GroupSessionFull,
     StudentAlreadyParticipant,
     InsufficientProfilesForGrouping,
+    ConversationNotFound,
+    NotConversationParticipant,
+    InvalidMessage,
     OperationCancelled,
     DatabaseError,
     InternalServerError

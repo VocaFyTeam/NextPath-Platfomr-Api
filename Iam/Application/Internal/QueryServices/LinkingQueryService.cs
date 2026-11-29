@@ -68,6 +68,14 @@ public class LinkingQueryService(
             pendingRequests, psychologist.IsAcceptingRequests);
     }
 
+    public async Task<IReadOnlyList<Guid>> FetchActivePsychologistIdsByStudentId(Guid studentId,
+        CancellationToken cancellationToken) =>
+        (await assignmentRepository.FindViewsAsync(new StudentId(studentId), null, EAssignmentStatus.Active,
+            cancellationToken))
+        .Select(assignment => assignment.PsychologistId)
+        .Distinct()
+        .ToList();
+
     public async Task<bool> HasActiveAssignment(Guid psychologistId, Guid studentId,
         CancellationToken cancellationToken) =>
         await assignmentRepository.ExistsActiveAsync(new PsychologistId(psychologistId), new StudentId(studentId),

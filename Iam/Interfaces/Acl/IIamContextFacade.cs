@@ -17,4 +17,10 @@ public interface IIamContextFacade
     ///     Other contexts use it to enable messages and sessions only for linked pairs.
     /// </summary>
     Task<bool> HasActiveAssignment(Guid psychologistId, Guid studentId, CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Guid>> FetchLinkedStudentIdsByPsychologistUserId(Guid userId,
+        CancellationToken cancellationToken);
+
+    Task<IReadOnlyList<Guid>> FetchLinkedPsychologistIdsByStudentId(Guid studentId,
+        CancellationToken cancellationToken);
 }

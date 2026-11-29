@@ -1,3 +1,4 @@
+using VocaFy.NextPath.Platform.VocationalResources.Domain.Model.Entities;
 using VocaFy.NextPath.Platform.VocationalResources.Domain.Model.Aggregates;
 using VocaFy.NextPath.Platform.VocationalResources.Domain.Model.ValueObjects;
 using VocaFy.NextPath.Platform.VocationalResources.Domain.Repositories;
@@ -14,6 +15,28 @@ public class VocationalResourceRepository(AppDbContext context)
         CancellationToken cancellationToken) =>
         await Context.Set<VocationalResource>().AsNoTracking()
             .FirstOrDefaultAsync(r => r.Id == id, cancellationToken);
+
+    public async Task<IEnumerable<VocationalResource>> FindByPsychologistIdsAsync(
+        IReadOnlyCollection<PsychologistId> ownerIds, string? category, CancellationToken cancellationToken)
+    {
+        if (ownerIds.Count == 0) return [];
+        var query = Context.Set<VocationalResource>().AsNoTracking().Where(r => ownerIds.Contains(r.PsychologistId));
+        if (!string.IsNullOrWhiteSpace(category))
+        {
+            var normalizedCategory = category.Trim();
+            query = query.Where(r => r.Category == normalizedCategory);
+        }
+
+        return (await query.ToListAsync(cancellationToken)).OrderByDescending(r => r.UpdatedAt ?? r.CreatedAt);
+    }
+
+    public async Task AddFileAsync(VocationalResourceFile file, CancellationToken cancellationToken) =>
+        await Context.Set<VocationalResourceFile>().AddAsync(file, cancellationToken);
+
+    public async Task<VocationalResourceFile?> FindFileAsync(VocationalResourceId id,
+        CancellationToken cancellationToken) =>
+        await Context.Set<VocationalResourceFile>().AsNoTracking()
+            .FirstOrDefaultAsync(f => f.ResourceId == id, cancellationToken);
 
     public async Task<IEnumerable<VocationalResource>> FindAllAsync(PsychologistId? psychologistId, string? category,
         CancellationToken cancellationToken)

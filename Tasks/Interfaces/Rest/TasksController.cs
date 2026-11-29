@@ -1,5 +1,6 @@
 using System.Net.Mime;
 using Microsoft.AspNetCore.Mvc;
+using VocaFy.NextPath.Platform.Shared.Interfaces.Rest.Extensions;
 using VocaFy.NextPath.Platform.Shared.Interfaces.Rest.ProblemDetails;
 using VocaFy.NextPath.Platform.Tasks.Application.CommandServices;
 using VocaFy.NextPath.Platform.Tasks.Application.QueryServices;
@@ -28,14 +29,22 @@ public class TasksController(
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<StudentTaskResource>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetTasksByStudentId([FromQuery] int studentId,
+    public async Task<IActionResult> GetTasksByStudentId([FromQuery] Guid? studentId,
         CancellationToken cancellationToken)
     {
-        if (studentId <= 0)
-            return TasksActionResultAssembler.ToBadRequest(this, problemDetailsFactory, TasksError.InvalidStudentId);
+        if (studentId is null || studentId == Guid.Empty)
+        {
+            var userId = this.GetAuthenticatedUserId();
+            if (userId is null)
+                return TasksActionResultAssembler.ToBadRequest(this, problemDetailsFactory,
+                    TasksError.InvalidStudentId);
+            var linkedTasks = await studentTaskQueryService.Handle(new GetTasksOfLinkedStudentsQuery(userId.Value),
+                cancellationToken);
+            return Ok(linkedTasks.Select(StudentTaskResourceFromEntityAssembler.ToResourceFromEntity));
+        }
 
         var tasks = await studentTaskQueryService.Handle(
-            new GetStudentTasksByStudentIdQuery(new StudentId(studentId)), cancellationToken);
+            new GetStudentTasksByStudentIdQuery(new StudentId(studentId.Value)), cancellationToken);
         return Ok(tasks.Select(StudentTaskResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
@@ -43,10 +52,10 @@ public class TasksController(
     [HttpGet("progress")]
     [ProducesResponseType(typeof(VocationalProgressResource), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetVocationalProgress([FromQuery] int studentId,
+    public async Task<IActionResult> GetVocationalProgress([FromQuery] Guid studentId,
         CancellationToken cancellationToken)
     {
-        if (studentId <= 0)
+        if (studentId == Guid.Empty)
             return TasksActionResultAssembler.ToBadRequest(this, problemDetailsFactory, TasksError.InvalidStudentId);
 
         var progress = await vocationalProgressQueryService.Handle(

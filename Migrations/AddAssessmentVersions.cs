@@ -11,10 +11,6 @@ namespace VocaFy.NextPath.Platform.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            // MySQL commits DDL statements immediately, so an earlier failed run of this migration (index name over
-            // 64 characters) may have left part of these objects created. Every step only runs when its object is
-            // missing, which makes the migration safe to apply both on a clean database and on a partially migrated
-            // one, without dropping anything.
             migrationBuilder.Sql("DROP PROCEDURE IF EXISTS `np_add_assessment_versions`;");
             migrationBuilder.Sql(@"
 CREATE PROCEDURE `np_add_assessment_versions`()

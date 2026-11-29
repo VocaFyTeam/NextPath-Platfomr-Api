@@ -6,7 +6,7 @@ namespace VocaFy.NextPath.Platform.Tasks.Application.Acl;
 
 public class TasksContextFacade(IStudentTaskRepository studentTaskRepository) : ITasksContextFacade
 {
-    public async Task<StudentTaskSummary> FetchTaskSummaryByStudentId(int studentId,
+    public async Task<StudentTaskSummary> FetchTaskSummaryByStudentId(Guid studentId,
         CancellationToken cancellationToken = default)
     {
         var tasks = (await studentTaskRepository.FindByStudentIdAsync(new StudentId(studentId), cancellationToken))

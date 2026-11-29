@@ -15,4 +15,14 @@ public class ExternalIamService(IIamContextFacade iamContextFacade)
         var psychologistId = await iamContextFacade.FetchPsychologistIdByUserId(userId, cancellationToken);
         return psychologistId == Guid.Empty ? null : new PsychologistId(psychologistId);
     }
+
+    public async Task<IReadOnlyList<PsychologistId>> FetchLinkedPsychologistIdsByUserId(Guid userId,
+        CancellationToken cancellationToken)
+    {
+        var studentId = await iamContextFacade.FetchStudentIdByUserId(userId, cancellationToken);
+        if (studentId == Guid.Empty) return [];
+        return (await iamContextFacade.FetchLinkedPsychologistIdsByStudentId(studentId, cancellationToken))
+            .Select(id => new PsychologistId(id))
+            .ToList();
+    }
 }

@@ -13,6 +13,9 @@ public static class CounselingActionResultAssembler
     {
         CounselingError.SessionNotFound => StatusCodes.Status404NotFound,
         CounselingError.StudentNotFound => StatusCodes.Status404NotFound,
+        CounselingError.ConversationNotFound => StatusCodes.Status404NotFound,
+        CounselingError.NotConversationParticipant => StatusCodes.Status403Forbidden,
+        CounselingError.InvalidMessage => StatusCodes.Status400BadRequest,
         CounselingError.PsychologistRoleRequired => StatusCodes.Status403Forbidden,
         CounselingError.NotSessionHost => StatusCodes.Status403Forbidden,
         CounselingError.StudentNotLinked => StatusCodes.Status403Forbidden,

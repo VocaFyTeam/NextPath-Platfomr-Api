@@ -27,6 +27,15 @@ public class GeminiQuestionGenerator(
     public async Task<QuestionGenerationResponse> GenerateAsync(QuestionGenerationRequest request,
         CancellationToken cancellationToken)
     {
+        var text = await GenerateJsonAsync(GeminiPromptBuilder.BuildSystemInstruction(request.Blueprint),
+            GeminiPromptBuilder.BuildUserPrompt(request), GeminiPromptBuilder.BuildResponseSchema(request.Blueprint),
+            cancellationToken);
+        return new QuestionGenerationResponse(text, _options.Model, GeminiPromptBuilder.PromptVersion);
+    }
+
+    public async Task<string> GenerateJsonAsync(string systemInstruction, string userPrompt, object responseSchema,
+        CancellationToken cancellationToken)
+    {
         if (!_options.IsConfigured)
             throw new QuestionGeneratorUnavailableException("gemini-not-configured");
 
@@ -34,17 +43,17 @@ public class GeminiQuestionGenerator(
 
         var body = new
         {
-            systemInstruction = new { parts = new[] { new { text = GeminiPromptBuilder.BuildSystemInstruction(request.Blueprint) } } },
+            systemInstruction = new { parts = new[] { new { text = systemInstruction } } },
             contents = new[]
             {
-                new { role = "user", parts = new[] { new { text = GeminiPromptBuilder.BuildUserPrompt(request) } } }
+                new { role = "user", parts = new[] { new { text = userPrompt } } }
             },
             generationConfig = new
             {
                 temperature = _options.Temperature,
                 maxOutputTokens = _options.MaxOutputTokens,
                 responseMimeType = "application/json",
-                responseSchema = GeminiPromptBuilder.BuildResponseSchema(request.Blueprint)
+                responseSchema
             }
         };
 
@@ -57,13 +66,11 @@ public class GeminiQuestionGenerator(
         var payload = await response.Content.ReadFromJsonAsync<GenerateContentResponse>(JsonOptions, cancellationToken);
         var candidate = payload?.Candidates?.FirstOrDefault();
         var text = string.Concat(candidate?.Content?.Parts?.Select(part => part.Text) ?? []);
-
         logger.LogInformation(
             "Gemini usage: model {Model}, finish {FinishReason}, prompt tokens {PromptTokens}, output tokens {OutputTokens}",
             payload?.ModelVersion ?? _options.Model, candidate?.FinishReason, payload?.UsageMetadata?.PromptTokenCount,
             payload?.UsageMetadata?.CandidatesTokenCount);
-
-        return new QuestionGenerationResponse(text, _options.Model, GeminiPromptBuilder.PromptVersion);
+        return text;
     }
 
     private async Task EnsureModelAvailableAsync(CancellationToken cancellationToken)

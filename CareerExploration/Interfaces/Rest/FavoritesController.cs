@@ -8,6 +8,7 @@ using VocaFy.NextPath.Platform.CareerExploration.Domain.Model.Queries;
 using VocaFy.NextPath.Platform.CareerExploration.Domain.Model.ValueObjects;
 using VocaFy.NextPath.Platform.CareerExploration.Interfaces.Rest.Resources;
 using VocaFy.NextPath.Platform.CareerExploration.Interfaces.Rest.Transform;
+using VocaFy.NextPath.Platform.Shared.Interfaces.Rest.Extensions;
 using VocaFy.NextPath.Platform.Shared.Interfaces.Rest.ProblemDetails;
 
 namespace VocaFy.NextPath.Platform.CareerExploration.Interfaces.Rest;
@@ -26,15 +27,22 @@ public class FavoritesController(
     [HttpGet]
     [ProducesResponseType(typeof(IEnumerable<FavoriteCareerResource>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
-    public async Task<IActionResult> GetFavoritesByStudentId([FromQuery] int studentId,
+    public async Task<IActionResult> GetFavoritesByStudentId([FromQuery] Guid? studentId,
         CancellationToken cancellationToken)
     {
-        if (studentId <= 0)
-            return CareerExplorationActionResultAssembler.ToBadRequest(
-                this, problemDetailsFactory, CareerExplorationError.InvalidStudentId);
+        if (studentId is null || studentId == Guid.Empty)
+        {
+            var userId = this.GetAuthenticatedUserId();
+            if (userId is null)
+                return CareerExplorationActionResultAssembler.ToBadRequest(
+                    this, problemDetailsFactory, CareerExplorationError.InvalidStudentId);
+            var linkedFavorites = await favoriteCareerQueryService.Handle(
+                new GetFavoritesOfLinkedStudentsQuery(userId.Value), cancellationToken);
+            return Ok(linkedFavorites.Select(FavoriteCareerResourceFromEntityAssembler.ToResourceFromEntity));
+        }
 
         var favorites = await favoriteCareerQueryService.Handle(
-            new GetFavoriteCareersByStudentIdQuery(new StudentId(studentId)), cancellationToken);
+            new GetFavoriteCareersByStudentIdQuery(new StudentId(studentId.Value)), cancellationToken);
 
         return Ok(favorites.Select(FavoriteCareerResourceFromEntityAssembler.ToResourceFromEntity));
     }

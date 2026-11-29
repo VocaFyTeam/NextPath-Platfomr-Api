@@ -37,7 +37,7 @@ public class AssessmentVersionCommandService(
     {
         var test = await vocationalTestRepository.FindWithQuestionsByIdAsync(command.VocationalTestId,
             cancellationToken);
-        if (test is null)
+        if (test is null || !test.IsVisibleTo(null, command.StudentId))
             return Result<AssessmentQuestionSet>.Failure(AssessmentsErrors.VocationalTestNotFound,
                 AssessmentsError.VocationalTestNotFound);
 
@@ -108,6 +108,7 @@ public class AssessmentVersionCommandService(
     private async Task<string?> GetIneligibilityReasonAsync(VocationalTest test, Guid studentId,
         CancellationToken cancellationToken)
     {
+        if (test.AuthorPsychologistId is not null) return "psychologist-approved-test";
         if (!_options.Enabled) return "generation-disabled";
         if (!_options.EligibleTestTypes.Contains(test.Type)) return "test-type-not-eligible";
         var generatedToday = await assessmentVersionRepository.CountGeneratedByStudentSinceAsync(studentId,
@@ -117,7 +118,7 @@ public class AssessmentVersionCommandService(
 
     private (AssessmentVersion? Version, string? FallbackReason) Fallback(VocationalTest test, string reason)
     {
-        var level = reason is "generation-disabled" or "test-type-not-eligible" ? LogLevel.Debug : LogLevel.Warning;
+        var level = reason is "generation-disabled" or "test-type-not-eligible" or "psychologist-approved-test" ? LogLevel.Debug : LogLevel.Warning;
         logger.Log(level, "Using approved catalog questions for test {TestId}: {Reason}", test.Id.Value, reason);
         return (null, reason);
     }

@@ -30,6 +30,10 @@ public static class AssessmentsServiceCollectionExtensions
             client.BaseAddress = new Uri(gemini.BaseUrl.EndsWith('/') ? gemini.BaseUrl : gemini.BaseUrl + "/");
             client.Timeout = TimeSpan.FromSeconds(gemini.TimeoutSeconds + 5);
         });
+        services.AddScoped<Application.Internal.OutboundServices.ExternalIamService>();
+        services.AddScoped<IVocationalTestDraftCommandService, VocationalTestDraftCommandService>();
+        services.AddTransient<IVocationalTestDraftGenerator>(serviceProvider =>
+            new GeminiTestDraftGenerator((GeminiQuestionGenerator)serviceProvider.GetRequiredService<IQuestionGenerator>()));
         return services;
     }
 }

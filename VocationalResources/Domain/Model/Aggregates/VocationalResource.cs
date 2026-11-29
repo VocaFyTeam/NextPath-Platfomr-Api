@@ -37,7 +37,26 @@ public partial class VocationalResource : AggregateRoot
     public string CoverUrl { get; private set; }
     public string FileUrl { get; private set; }
 
+    public string? FileName { get; private set; }
+
+    public string? ContentType { get; private set; }
+
+    public long? FileSizeBytes { get; private set; }
+
+    public bool HasStoredFile => FileName is not null;
+
+    public string StoredFileUrl => $"/api/v1/resources/{Id.Value}/file";
+
     public bool IsOwnedBy(PsychologistId psychologistId) => PsychologistId == psychologistId;
+
+    public VocationalResource AttachStoredFile(string fileName, string contentType, long sizeBytes)
+    {
+        FileName = Path.GetFileName(fileName);
+        ContentType = contentType;
+        FileSizeBytes = sizeBytes;
+        FileUrl = StoredFileUrl;
+        return this;
+    }
 
     public VocationalResource UpdateDetails(string title, string category, string? description, string? coverUrl,
         string fileUrl)

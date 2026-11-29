@@ -25,6 +25,22 @@ public static class ModelBuilderExtensions
         builder.Entity<VocationalTest>().Property(t => t.Instructions).IsRequired().HasMaxLength(500);
         builder.Entity<VocationalTest>().Property(t => t.Type).HasConversion<string>().HasMaxLength(10);
         builder.Entity<VocationalTest>().Property(t => t.Version).IsRequired().HasMaxLength(10);
+        builder.Entity<VocationalTest>().Property(t => t.Status).HasConversion<string>().HasMaxLength(12);
+        builder.Entity<VocationalTest>().Property(t => t.ResultsGuide).HasColumnType("text");
+        builder.Entity<VocationalTest>().HasIndex(t => t.AuthorPsychologistId);
+        builder.Entity<VocationalTest>().Ignore(t => t.IsDraft);
+        builder.Entity<VocationalTest>().OwnsMany(t => t.Assignments, assignment =>
+        {
+            assignment.ToTable("vocational_test_assignments");
+            assignment.WithOwner().HasForeignKey("VocationalTestId");
+            assignment.Property<VocationalTestId>("VocationalTestId")
+                .HasConversion(new StronglyTypedIdConverter<VocationalTestId, Guid>(id => id.Value,
+                    value => new VocationalTestId(value)));
+            assignment.Property<int>("Id");
+            assignment.HasKey("Id");
+            assignment.HasIndex("VocationalTestId", nameof(TestAssignment.StudentId)).IsUnique();
+            assignment.HasIndex(a => a.StudentId);
+        });
         builder.Entity<VocationalTest>()
             .HasMany(t => t.Questions)
             .WithOne()

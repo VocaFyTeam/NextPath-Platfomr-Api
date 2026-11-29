@@ -49,4 +49,17 @@ public class IamContextFacade(
     public async Task<bool> HasActiveAssignment(Guid psychologistId, Guid studentId,
         CancellationToken cancellationToken) =>
         await linkingQueryService.HasActiveAssignment(psychologistId, studentId, cancellationToken);
+
+    public async Task<IReadOnlyList<Guid>> FetchLinkedStudentIdsByPsychologistUserId(Guid userId,
+        CancellationToken cancellationToken) =>
+        (await linkingQueryService.Handle(new GetAssignmentsQuery(userId, EAssignmentStatus.Active),
+            cancellationToken))
+        .Where(assignment => assignment.Psychologist.UserId == userId)
+        .Select(assignment => assignment.StudentId)
+        .Distinct()
+        .ToList();
+
+    public async Task<IReadOnlyList<Guid>> FetchLinkedPsychologistIdsByStudentId(Guid studentId,
+        CancellationToken cancellationToken) =>
+        await linkingQueryService.FetchActivePsychologistIdsByStudentId(studentId, cancellationToken);
 }

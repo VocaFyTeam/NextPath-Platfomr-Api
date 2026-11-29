@@ -17,7 +17,7 @@ public static class ModelBuilderExtensions
             .IsRequired()
             .ValueGeneratedOnAdd();
         builder.Entity<StudentTask>().Property(t => t.StudentId)
-            .HasConversion(new StronglyTypedIdConverter<StudentId, int>(id => id.Value, value => new StudentId(value)))
+            .HasConversion(new StronglyTypedIdConverter<StudentId, Guid>(id => id.Value, value => new StudentId(value)))
             .IsRequired();
         builder.Entity<StudentTask>().Property(t => t.Title).IsRequired().HasMaxLength(StudentTask.MaxTitleLength);
         builder.Entity<StudentTask>().Property(t => t.Status).HasConversion<string>().IsRequired().HasMaxLength(20);

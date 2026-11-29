@@ -1,7 +1,7 @@
 namespace VocaFy.NextPath.Platform.Tasks.Interfaces.Rest.Resources;
 
 public record VocationalProgressResource(
-    int StudentId,
+    Guid StudentId,
     int Percentage,
     int CompletedTests,
     int TotalTests,

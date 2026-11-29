@@ -22,5 +22,8 @@ public interface ILinkingQueryService
     Task<PsychologistCapacityView?> Handle(GetPsychologistCapacityQuery query, CancellationToken cancellationToken);
 
     /// <summary>Used by other bounded contexts (Counseling) through the IAM facade.</summary>
+    Task<IReadOnlyList<Guid>> FetchActivePsychologistIdsByStudentId(Guid studentId,
+        CancellationToken cancellationToken);
+
     Task<bool> HasActiveAssignment(Guid psychologistId, Guid studentId, CancellationToken cancellationToken);
 }

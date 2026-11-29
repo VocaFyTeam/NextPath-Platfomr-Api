@@ -25,6 +25,17 @@ public class FavoriteCareerRepository(AppDbContext context)
             .FirstOrDefaultAsync(favorite => favorite.Id == favoriteCareerId, cancellationToken);
     }
 
+    public async Task<IEnumerable<FavoriteCareer>> FindByStudentIdsAsync(IReadOnlyCollection<StudentId> studentIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (studentIds.Count == 0) return [];
+        return await Context.Set<FavoriteCareer>()
+            .AsNoTracking()
+            .Where(favorite => studentIds.Contains(favorite.StudentId))
+            .OrderBy(favorite => favorite.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IEnumerable<FavoriteCareer>> FindByStudentIdAsync(StudentId studentId,
         CancellationToken cancellationToken = default)
     {

@@ -1,3 +1,4 @@
+using VocaFy.NextPath.Platform.Assessments.Domain.Model.Entities;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.ValueObjects;
 using VocaFy.NextPath.Platform.Assessments.Domain.Repositories;
@@ -36,6 +37,9 @@ public class VocationalTestRepository(AppDbContext context)
             .AsNoTracking()
             .FirstOrDefaultAsync(test => test.Id == testId, cancellationToken);
     }
+
+    public void RemoveQuestions(IEnumerable<TestQuestion> questions) =>
+        Context.Set<TestQuestion>().RemoveRange(questions);
 
     public async Task<IEnumerable<VocationalTest>> ListOrderedAsNoTrackingAsync(CancellationToken cancellationToken)
     {
