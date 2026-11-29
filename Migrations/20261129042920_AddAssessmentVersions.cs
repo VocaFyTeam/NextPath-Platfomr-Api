@@ -11,102 +11,82 @@ namespace VocaFy.NextPath.Platform.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<Guid>(
-                name: "assessment_version_id",
-                table: "test_results",
-                type: "char(36)",
-                nullable: true);
+            // MySQL commits DDL statements immediately, so an earlier failed run of this migration (index name over
+            // 64 characters) may have left part of these objects created. Every step only runs when its object is
+            // missing, which makes the migration safe to apply both on a clean database and on a partially migrated
+            // one, without dropping anything.
+            migrationBuilder.Sql("DROP PROCEDURE IF EXISTS `np_add_assessment_versions`;");
+            migrationBuilder.Sql(@"
+CREATE PROCEDURE `np_add_assessment_versions`()
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'test_results' AND COLUMN_NAME = 'assessment_version_id') THEN
+        ALTER TABLE `test_results` ADD `assessment_version_id` char(36) NULL;
+    END IF;
 
-            migrationBuilder.AlterColumn<Guid>(
-                name: "vocational_test_id",
-                table: "test_questions",
-                type: "char(36)",
-                nullable: true,
-                oldClrType: typeof(Guid),
-                oldType: "char(36)");
+    ALTER TABLE `test_questions` MODIFY `vocational_test_id` char(36) NULL;
 
-            migrationBuilder.AddColumn<Guid>(
-                name: "assessment_version_id",
-                table: "test_questions",
-                type: "char(36)",
-                nullable: true);
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'test_questions' AND COLUMN_NAME = 'assessment_version_id') THEN
+        ALTER TABLE `test_questions` ADD `assessment_version_id` char(36) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'test_questions' AND COLUMN_NAME = 'blueprint_dimension') THEN
+        ALTER TABLE `test_questions` ADD `blueprint_dimension` varchar(40) NULL;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'test_questions' AND COLUMN_NAME = 'indicator') THEN
+        ALTER TABLE `test_questions` ADD `indicator` varchar(80) NULL;
+    END IF;
 
-            migrationBuilder.AddColumn<string>(
-                name: "blueprint_dimension",
-                table: "test_questions",
-                type: "varchar(40)",
-                maxLength: 40,
-                nullable: true);
+    CREATE TABLE IF NOT EXISTS `assessment_versions` (
+        `id` char(36) NOT NULL,
+        `vocational_test_id` char(36) NOT NULL,
+        `student_id` char(36) NOT NULL,
+        `test_version` varchar(10) NOT NULL,
+        `source` varchar(15) NOT NULL,
+        `blueprint_code` varchar(30) NOT NULL,
+        `blueprint_version` varchar(30) NOT NULL,
+        `prompt_version` varchar(30) NOT NULL,
+        `model_id` varchar(60) NOT NULL,
+        `fallback_reason` varchar(200) NULL,
+        `generated_at` datetime(6) NOT NULL,
+        PRIMARY KEY (`id`),
+        CONSTRAINT `f_k_assessment_versions__vocational_test_vocational_test_id` FOREIGN KEY (`vocational_test_id`)
+            REFERENCES `vocational_tests` (`id`) ON DELETE CASCADE
+    ) CHARACTER SET utf8mb4;
 
-            migrationBuilder.AddColumn<string>(
-                name: "indicator",
-                table: "test_questions",
-                type: "varchar(80)",
-                maxLength: 80,
-                nullable: true);
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'test_results' AND INDEX_NAME = 'i_x_test_results_assessment_version_id') THEN
+        CREATE INDEX `i_x_test_results_assessment_version_id` ON `test_results` (`assessment_version_id`);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'test_questions' AND INDEX_NAME = 'i_x_test_questions_assessment_version_id') THEN
+        CREATE INDEX `i_x_test_questions_assessment_version_id` ON `test_questions` (`assessment_version_id`);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'assessment_versions' AND INDEX_NAME = 'ix_assessment_versions_student_test_generated') THEN
+        CREATE INDEX `ix_assessment_versions_student_test_generated`
+            ON `assessment_versions` (`student_id`, `vocational_test_id`, `generated_at`);
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.STATISTICS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'assessment_versions' AND INDEX_NAME = 'i_x_assessment_versions_vocational_test_id') THEN
+        CREATE INDEX `i_x_assessment_versions_vocational_test_id` ON `assessment_versions` (`vocational_test_id`);
+    END IF;
 
-            migrationBuilder.CreateTable(
-                name: "assessment_versions",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "char(36)", nullable: false),
-                    vocational_test_id = table.Column<Guid>(type: "char(36)", nullable: false),
-                    student_id = table.Column<Guid>(type: "char(36)", nullable: false),
-                    test_version = table.Column<string>(type: "varchar(10)", maxLength: 10, nullable: false),
-                    source = table.Column<string>(type: "varchar(15)", maxLength: 15, nullable: false),
-                    blueprint_code = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false),
-                    blueprint_version = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false),
-                    prompt_version = table.Column<string>(type: "varchar(30)", maxLength: 30, nullable: false),
-                    model_id = table.Column<string>(type: "varchar(60)", maxLength: 60, nullable: false),
-                    fallback_reason = table.Column<string>(type: "varchar(200)", maxLength: 200, nullable: true),
-                    generated_at = table.Column<DateTime>(type: "datetime(6)", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("p_k_assessment_versions", x => x.id);
-                    table.ForeignKey(
-                        name: "f_k_assessment_versions__vocational_test_vocational_test_id",
-                        column: x => x.vocational_test_id,
-                        principalTable: "vocational_tests",
-                        principalColumn: "id",
-                        onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySQL:Charset", "utf8mb4");
-
-            migrationBuilder.CreateIndex(
-                name: "i_x_test_results_assessment_version_id",
-                table: "test_results",
-                column: "assessment_version_id");
-
-            migrationBuilder.CreateIndex(
-                name: "i_x_test_questions_assessment_version_id",
-                table: "test_questions",
-                column: "assessment_version_id");
-
-            migrationBuilder.CreateIndex(
-                name: "i_x_assessment_versions_student_id_vocational_test_id_generated_~",
-                table: "assessment_versions",
-                columns: new[] { "student_id", "vocational_test_id", "generated_at" });
-
-            migrationBuilder.CreateIndex(
-                name: "i_x_assessment_versions_vocational_test_id",
-                table: "assessment_versions",
-                column: "vocational_test_id");
-
-            migrationBuilder.AddForeignKey(
-                name: "f_k_test_questions_assessment_versions_assessment_version_id",
-                table: "test_questions",
-                column: "assessment_version_id",
-                principalTable: "assessment_versions",
-                principalColumn: "id",
-                onDelete: ReferentialAction.Cascade);
-
-            migrationBuilder.AddForeignKey(
-                name: "f_k_test_results_assessment_versions_assessment_version_id",
-                table: "test_results",
-                column: "assessment_version_id",
-                principalTable: "assessment_versions",
-                principalColumn: "id");
+    IF NOT EXISTS (SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'test_questions' AND CONSTRAINT_NAME = 'f_k_test_questions_assessment_versions_assessment_version_id') THEN
+        ALTER TABLE `test_questions` ADD CONSTRAINT `f_k_test_questions_assessment_versions_assessment_version_id`
+            FOREIGN KEY (`assessment_version_id`) REFERENCES `assessment_versions` (`id`) ON DELETE CASCADE;
+    END IF;
+    IF NOT EXISTS (SELECT 1 FROM information_schema.TABLE_CONSTRAINTS WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = 'test_results' AND CONSTRAINT_NAME = 'f_k_test_results_assessment_versions_assessment_version_id') THEN
+        ALTER TABLE `test_results` ADD CONSTRAINT `f_k_test_results_assessment_versions_assessment_version_id`
+            FOREIGN KEY (`assessment_version_id`) REFERENCES `assessment_versions` (`id`);
+    END IF;
+END;");
+            migrationBuilder.Sql("CALL `np_add_assessment_versions`();");
+            migrationBuilder.Sql("DROP PROCEDURE `np_add_assessment_versions`;");
         }
 
         /// <inheritdoc />

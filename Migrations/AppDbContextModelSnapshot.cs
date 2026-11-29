@@ -85,7 +85,7 @@ namespace VocaFy.NextPath.Platform.Migrations
                         .HasDatabaseName("i_x_assessment_versions_vocational_test_id");
 
                     b.HasIndex("StudentId", "VocationalTestId", "GeneratedAt")
-                        .HasDatabaseName("i_x_assessment_versions_student_id_vocational_test_id_generated_~");
+                        .HasDatabaseName("ix_assessment_versions_student_test_generated");
 
                     b.ToTable("assessment_versions");
                 });
