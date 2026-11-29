@@ -1676,17 +1676,17 @@ namespace VocaFy.NextPath.Platform.Migrations
                                 .HasName("p_k_vocational_test_assignments");
 
                             b1.HasIndex("StudentId")
-                                .HasDatabaseName("i_x_vocational_test_assignments_student_id");
+                                .HasDatabaseName("ix_test_assignments_student");
 
                             b1.HasIndex("VocationalTestId", "StudentId")
                                 .IsUnique()
-                                .HasDatabaseName("i_x_vocational_test_assignments_vocational_test_id_student_id");
+                                .HasDatabaseName("ux_test_assignments_test_student");
 
                             b1.ToTable("vocational_test_assignments", (string)null);
 
                             b1.WithOwner()
                                 .HasForeignKey("VocationalTestId")
-                                .HasConstraintName("f_k_vocational_test_assignments_vocational_tests_vocational_test~");
+                                .HasConstraintName("fk_test_assignments_test");
                         });
 
                     b.Navigation("Assignments");

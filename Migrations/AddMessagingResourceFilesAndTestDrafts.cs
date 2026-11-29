@@ -9,105 +9,32 @@ namespace VocaFy.NextPath.Platform.Migrations
     {
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.AddColumn<Guid>(
-                name: "author_psychologist_id",
-                table: "vocational_tests",
-                type: "char(36)",
-                nullable: true);
+            AddColumnIfMissing(migrationBuilder, "vocational_tests", "author_psychologist_id", "char(36) NULL");
+            AddColumnIfMissing(migrationBuilder, "vocational_tests", "results_guide", "text NOT NULL");
+            AddColumnIfMissing(migrationBuilder, "vocational_tests", "status", "varchar(12) NOT NULL DEFAULT 'Published'");
+            AddColumnIfMissing(migrationBuilder, "vocational_resources", "content_type", "varchar(150) NULL");
+            AddColumnIfMissing(migrationBuilder, "vocational_resources", "file_name", "varchar(255) NULL");
+            AddColumnIfMissing(migrationBuilder, "vocational_resources", "file_size_bytes", "bigint NULL");
 
-            migrationBuilder.AddColumn<string>(
-                name: "results_guide",
-                table: "vocational_tests",
-                type: "text",
-                nullable: false);
-
-            migrationBuilder.AddColumn<string>(
-                name: "status",
-                table: "vocational_tests",
-                type: "varchar(12)",
-                maxLength: 12,
-                nullable: false,
-                defaultValue: "Published");
-
-            migrationBuilder.AddColumn<string>(
-                name: "content_type",
-                table: "vocational_resources",
-                type: "varchar(150)",
-                maxLength: 150,
-                nullable: true);
-
-            migrationBuilder.AddColumn<string>(
-                name: "file_name",
-                table: "vocational_resources",
-                type: "varchar(255)",
-                maxLength: 255,
-                nullable: true);
-
-            migrationBuilder.AddColumn<long>(
-                name: "file_size_bytes",
-                table: "vocational_resources",
-                type: "bigint",
-                nullable: true);
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "student_id",
-                table: "student_tasks",
-                type: "char(36)",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "int");
+            foreach (var table in new[] { "student_tasks", "favorite_careers" })
+            {
+                migrationBuilder.Sql($"ALTER TABLE `{table}` MODIFY `student_id` char(36) NOT NULL;");
+                migrationBuilder.Sql(
+                    $"UPDATE `{table}` SET `student_id` = CONCAT('20000000-0000-0000-0000-', LPAD(`student_id`, 12, '0')) WHERE CHAR_LENGTH(`student_id`) < 36;");
+            }
 
             migrationBuilder.Sql(
-                "UPDATE `student_tasks` SET `student_id` = CONCAT('20000000-0000-0000-0000-', LPAD(`student_id`, 12, '0')) WHERE CHAR_LENGTH(`student_id`) < 36;");
-
-            migrationBuilder.AlterColumn<Guid>(
-                name: "student_id",
-                table: "favorite_careers",
-                type: "char(36)",
-                nullable: false,
-                oldClrType: typeof(int),
-                oldType: "int");
+                "CREATE TABLE IF NOT EXISTS `conversations` (" +
+                "`id` char(36) NOT NULL, `student_id` char(36) NOT NULL, `student_name` varchar(150) NOT NULL, " +
+                "`student_avatar_url` varchar(500) NULL, `psychologist_id` char(36) NOT NULL, " +
+                "`psychologist_name` varchar(150) NOT NULL, `avatar_url` varchar(500) NULL, `started_at` datetime(6) NOT NULL, " +
+                "PRIMARY KEY (`id`)) CHARACTER SET=utf8mb4;");
 
             migrationBuilder.Sql(
-                "UPDATE `favorite_careers` SET `student_id` = CONCAT('20000000-0000-0000-0000-', LPAD(`student_id`, 12, '0')) WHERE CHAR_LENGTH(`student_id`) < 36;");
-
-            migrationBuilder.CreateTable(
-                name: "conversations",
-                columns: table => new
-                {
-                    id = table.Column<Guid>(type: "char(36)", nullable: false),
-                    student_id = table.Column<Guid>(type: "char(36)", nullable: false),
-                    student_name = table.Column<string>(type: "varchar(150)", maxLength: 150, nullable: false),
-                    student_avatar_url = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
-                    psychologist_id = table.Column<Guid>(type: "char(36)", nullable: false),
-                    psychologist_name = table.Column<string>(type: "varchar(150)", maxLength: 150, nullable: false),
-                    avatar_url = table.Column<string>(type: "varchar(500)", maxLength: 500, nullable: true),
-                    started_at = table.Column<DateTime>(type: "datetime(6)", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("p_k_conversations", x => x.id);
-                })
-                .Annotation("MySQL:Charset", "utf8mb4");
-
-            migrationBuilder.CreateTable(
-                name: "vocational_resource_files",
-                columns: table => new
-                {
-                    resource_id = table.Column<Guid>(type: "char(36)", nullable: false),
-                    content = table.Column<byte[]>(type: "longblob", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("p_k_vocational_resource_files", x => x.resource_id);
-                    table.ForeignKey(
-                        name: "f_k_vocational_resource_files_vocational_resources_resource_id",
-                        column: x => x.resource_id,
-                        principalTable: "vocational_resources",
-                        principalColumn: "resource_id",
-                        onDelete: ReferentialAction.Cascade);
-                })
-                .Annotation("MySQL:Charset", "utf8mb4");
+                "CREATE TABLE IF NOT EXISTS `vocational_resource_files` (" +
+                "`resource_id` char(36) NOT NULL, `content` longblob NOT NULL, PRIMARY KEY (`resource_id`), " +
+                "CONSTRAINT `f_k_vocational_resource_files_vocational_resources_resource_id` FOREIGN KEY (`resource_id`) " +
+                "REFERENCES `vocational_resources` (`resource_id`) ON DELETE CASCADE) CHARACTER SET=utf8mb4;");
 
             migrationBuilder.CreateTable(
                 name: "vocational_test_assignments",
@@ -123,7 +50,7 @@ namespace VocaFy.NextPath.Platform.Migrations
                 {
                     table.PrimaryKey("p_k_vocational_test_assignments", x => x.id);
                     table.ForeignKey(
-                        name: "f_k_vocational_test_assignments_vocational_tests_vocational_test~",
+                        name: "fk_test_assignments_test",
                         column: x => x.vocational_test_id,
                         principalTable: "vocational_tests",
                         principalColumn: "id",
@@ -177,12 +104,12 @@ namespace VocaFy.NextPath.Platform.Migrations
                 columns: new[] { "conversation_id", "sent_at" });
 
             migrationBuilder.CreateIndex(
-                name: "i_x_vocational_test_assignments_student_id",
+                name: "ix_test_assignments_student",
                 table: "vocational_test_assignments",
                 column: "student_id");
 
             migrationBuilder.CreateIndex(
-                name: "i_x_vocational_test_assignments_vocational_test_id_student_id",
+                name: "ux_test_assignments_test_student",
                 table: "vocational_test_assignments",
                 columns: new[] { "vocational_test_id", "student_id" },
                 unique: true);
@@ -252,6 +179,19 @@ namespace VocaFy.NextPath.Platform.Migrations
                 nullable: false,
                 oldClrType: typeof(Guid),
                 oldType: "char(36)");
+        }
+
+        private static void AddColumnIfMissing(MigrationBuilder migrationBuilder, string table, string column,
+            string definition)
+        {
+            migrationBuilder.Sql("DROP PROCEDURE IF EXISTS `nextpath_add_column_if_missing`;");
+            migrationBuilder.Sql(
+                "CREATE PROCEDURE `nextpath_add_column_if_missing`() BEGIN " +
+                "IF NOT EXISTS (SELECT 1 FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() " +
+                $"AND TABLE_NAME = '{table}' AND COLUMN_NAME = '{column}') THEN " +
+                $"ALTER TABLE `{table}` ADD `{column}` {definition}; END IF; END;");
+            migrationBuilder.Sql("CALL `nextpath_add_column_if_missing`();");
+            migrationBuilder.Sql("DROP PROCEDURE `nextpath_add_column_if_missing`;");
         }
     }
 }
