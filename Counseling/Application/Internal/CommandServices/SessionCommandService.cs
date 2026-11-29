@@ -14,7 +14,8 @@ namespace VocaFy.NextPath.Platform.Counseling.Application.Internal.CommandServic
 
 /// <summary>
 ///     Schedules, reschedules, cancels and completes counseling sessions. Business rules:
-///     only psychologists schedule; only the host changes a session; students must exist in IAM;
+///     only psychologists schedule; only the host changes a session; students must exist in IAM and have an
+///     ACTIVE assignment with the psychologist (accepted support request);
 ///     no session in the past; and neither the psychologist nor any student can have two overlapping sessions
 ///     ("Scheduling Conflict Detected" of the event storming).
 /// </summary>
@@ -33,7 +34,8 @@ public class SessionCommandService(
             return Fail(CounselingErrors.PsychologistRoleRequired, CounselingError.PsychologistRoleRequired);
 
         StudentId[] studentIds = [new StudentId(command.StudentId)];
-        var studentsCheck = await EnsureStudentsExistAsync(studentIds, cancellationToken);
+        var studentsCheck = await EnsureStudentsExistAsync(studentIds, cancellationToken)
+                            ?? await EnsureStudentsLinkedAsync(psychologistId.Value, studentIds, cancellationToken);
         if (studentsCheck is not null) return studentsCheck;
 
         var scheduleCheck = await ValidateScheduleAsync(psychologistId.Value, studentIds, command.ScheduledDateTime,
@@ -56,7 +58,8 @@ public class SessionCommandService(
         if (!GroupSession.IsValidParticipantsCount(studentIds.Count, limit))
             return Fail(CounselingErrors.InvalidParticipantsCount, CounselingError.InvalidParticipantsCount);
 
-        var studentsCheck = await EnsureStudentsExistAsync(studentIds, cancellationToken);
+        var studentsCheck = await EnsureStudentsExistAsync(studentIds, cancellationToken)
+                            ?? await EnsureStudentsLinkedAsync(psychologistId.Value, studentIds, cancellationToken);
         if (studentsCheck is not null) return studentsCheck;
 
         var scheduleCheck = await ValidateScheduleAsync(psychologistId.Value, studentIds, command.ScheduledDateTime,
@@ -104,7 +107,8 @@ public class SessionCommandService(
                 : Fail(CounselingErrors.InvalidSessionData("An individual session needs exactly one student."),
                     CounselingError.InvalidSessionData);
 
-        var studentsCheck = await EnsureStudentsExistAsync(studentIds, cancellationToken);
+        var studentsCheck = await EnsureStudentsExistAsync(studentIds, cancellationToken)
+                            ?? await EnsureStudentsLinkedAsync(session.PsychologistId, studentIds, cancellationToken);
         if (studentsCheck is not null) return studentsCheck;
 
         var rescheduled = session.ScheduledDateTime != command.ScheduledDateTime;
@@ -184,7 +188,8 @@ public class SessionCommandService(
             return Fail(CounselingErrors.GroupSessionFull, CounselingError.GroupSessionFull);
 
         StudentId[] newcomer = [studentId];
-        var studentsCheck = await EnsureStudentsExistAsync(newcomer, cancellationToken);
+        var studentsCheck = await EnsureStudentsExistAsync(newcomer, cancellationToken)
+                            ?? await EnsureStudentsLinkedAsync(group.PsychologistId, newcomer, cancellationToken);
         if (studentsCheck is not null) return studentsCheck;
 
         var scheduleCheck = await ValidateScheduleAsync(group.PsychologistId, newcomer, group.ScheduledDateTime,
@@ -253,6 +258,16 @@ public class SessionCommandService(
         foreach (var studentId in studentIds)
             if (!await externalIamService.ExistsStudent(studentId, cancellationToken))
                 return Fail(CounselingErrors.StudentNotFound(studentId.Value), CounselingError.StudentNotFound);
+        return null;
+    }
+
+    /// <returns>A failure if a student has no active assignment with the psychologist, or null otherwise.</returns>
+    private async Task<Result<Session>?> EnsureStudentsLinkedAsync(PsychologistId psychologistId,
+        IEnumerable<StudentId> studentIds, CancellationToken cancellationToken)
+    {
+        foreach (var studentId in studentIds)
+            if (!await externalIamService.HasActiveAssignment(psychologistId, studentId, cancellationToken))
+                return Fail(CounselingErrors.StudentNotLinked(studentId.Value), CounselingError.StudentNotLinked);
         return null;
     }
 

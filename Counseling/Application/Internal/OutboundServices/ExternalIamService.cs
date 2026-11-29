@@ -25,4 +25,9 @@ public class ExternalIamService(IIamContextFacade iamContextFacade)
 
     public async Task<bool> ExistsStudent(StudentId studentId, CancellationToken cancellationToken) =>
         await iamContextFacade.ExistsStudentById(studentId.Value, cancellationToken);
+
+    /// <summary>Messages and sessions are only enabled for an ACTIVE psychologist-student assignment.</summary>
+    public async Task<bool> HasActiveAssignment(PsychologistId psychologistId, StudentId studentId,
+        CancellationToken cancellationToken) =>
+        await iamContextFacade.HasActiveAssignment(psychologistId.Value, studentId.Value, cancellationToken);
 }

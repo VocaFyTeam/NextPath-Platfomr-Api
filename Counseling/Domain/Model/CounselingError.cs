@@ -10,6 +10,7 @@ public enum CounselingError
     PsychologistRoleRequired,
     NotSessionHost,
     StudentNotFound,
+    StudentNotLinked,
     InvalidSessionData,
     InvalidSessionType,
     InvalidSessionStatus,

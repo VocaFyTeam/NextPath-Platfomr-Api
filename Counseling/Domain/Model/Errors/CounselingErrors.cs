@@ -65,4 +65,9 @@ public static class CounselingErrors
 
     public static Error InvalidSessionData(string detail) =>
         Error.Validation("Counseling.InvalidSessionData", detail);
+
+    public static Error StudentNotLinked(Guid studentId) =>
+        Error.Forbidden("Counseling.StudentNotLinked",
+            $"The student {studentId} has no active assignment with you. Sessions (and messages) are only " +
+            "enabled after the psychologist accepts the student's support request.");
 }

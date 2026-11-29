@@ -82,7 +82,8 @@ public static class ModelBuilderExtensions
         builder.Entity<AssessmentVersion>().Property(v => v.ModelId).IsRequired().HasMaxLength(60);
         builder.Entity<AssessmentVersion>().Property(v => v.FallbackReason).HasMaxLength(200);
         builder.Entity<AssessmentVersion>().Property(v => v.GeneratedAt).IsRequired();
-        builder.Entity<AssessmentVersion>().HasIndex(v => new { v.StudentId, v.VocationalTestId, v.GeneratedAt });
+        builder.Entity<AssessmentVersion>().HasIndex(v => new { v.StudentId, v.VocationalTestId, v.GeneratedAt })
+            .HasDatabaseName("ix_assessment_versions_student_test_generated");
         builder.Entity<AssessmentVersion>()
             .HasMany(v => v.Questions)
             .WithOne()

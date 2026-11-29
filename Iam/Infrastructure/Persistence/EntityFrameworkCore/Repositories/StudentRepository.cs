@@ -15,6 +15,9 @@ public class StudentRepository(AppDbContext context) : BaseRepository<Student>(c
     public async Task<Student?> FindByUserIdAsync(UserId userId, CancellationToken cancellationToken) =>
         await Context.Set<Student>().AsNoTracking().FirstOrDefaultAsync(s => s.UserId == userId, cancellationToken);
 
+    public async Task<Student?> FindTrackedByUserIdAsync(UserId userId, CancellationToken cancellationToken) =>
+        await Context.Set<Student>().FirstOrDefaultAsync(s => s.UserId == userId, cancellationToken);
+
     public async Task<IEnumerable<Student>> FindByLinkedPsychologistCodeAsync(string linkingCode,
         CancellationToken cancellationToken) =>
         await Context.Set<Student>().AsNoTracking()

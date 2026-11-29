@@ -10,6 +10,6 @@ public static class AuthenticatedUserResourceFromEntityAssembler
         ArgumentNullException.ThrowIfNull(user);
         ArgumentException.ThrowIfNullOrEmpty(token);
         return new AuthenticatedUserResource(user.Id.Value, user.Email, user.Role.ToString().ToLowerInvariant(),
-            profileId, token);
+            profileId, token, user.FirstName, user.LastName);
     }
 }

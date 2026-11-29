@@ -60,4 +60,64 @@
   <data name="WeakPassword" xml:space="preserve">
     <value>Password must have 12 to 72 characters, with at least one letter and one number.</value>
   </data>
+  <data name="StudentProfileRequired" xml:space="preserve">
+    <value>Only students with a student profile can do this.</value>
+  </data>
+  <data name="PsychologistProfileRequired" xml:space="preserve">
+    <value>Only psychologists with a psychologist profile can do this.</value>
+  </data>
+  <data name="StudentRequestNotFound" xml:space="preserve">
+    <value>The specified support request was not found.</value>
+  </data>
+  <data name="AssignmentNotFound" xml:space="preserve">
+    <value>The specified assignment was not found.</value>
+  </data>
+  <data name="PendingRequestAlreadyExists" xml:space="preserve">
+    <value>You already have a pending request. Wait for the answer or cancel it before sending another one.</value>
+  </data>
+  <data name="StudentAlreadyLinked" xml:space="preserve">
+    <value>The student already has an active assignment with a psychologist.</value>
+  </data>
+  <data name="PsychologistNotAcceptingRequests" xml:space="preserve">
+    <value>The psychologist has paused new requests.</value>
+  </data>
+  <data name="PsychologistAtCapacity" xml:space="preserve">
+    <value>The psychologist has no free slots.</value>
+  </data>
+  <data name="RequestNotPending" xml:space="preserve">
+    <value>Only pending requests can be accepted, rejected or cancelled.</value>
+  </data>
+  <data name="RequestPreviouslyRejected" xml:space="preserve">
+    <value>This psychologist already rejected your request. Choose a different psychologist.</value>
+  </data>
+  <data name="NotRequestParticipant" xml:space="preserve">
+    <value>You can only manage your own requests.</value>
+  </data>
+  <data name="NotAssignmentParticipant" xml:space="preserve">
+    <value>You can only manage your own assignments.</value>
+  </data>
+  <data name="AssignmentNotActive" xml:space="preserve">
+    <value>The assignment has already ended.</value>
+  </data>
+  <data name="InvalidCapacity" xml:space="preserve">
+    <value>The capacity must be between 1 and 50 students.</value>
+  </data>
+  <data name="CapacityBelowActiveStudents" xml:space="preserve">
+    <value>The capacity cannot be lower than your current number of active students.</value>
+  </data>
+  <data name="ConcurrentLinkChange" xml:space="preserve">
+    <value>The data changed while processing the operation (e.g. another request was accepted at the same time). Reload and try again.</value>
+  </data>
+  <data name="InvalidLinkData" xml:space="preserve">
+    <value>The request data is not valid.</value>
+  </data>
+  <data name="LinkChangeRequiresRequest" xml:space="preserve">
+    <value>The linked psychologist cannot be changed from the profile. Send a support request instead.</value>
+  </data>
+  <data name="InvalidLinkStatus" xml:space="preserve">
+    <value>Unknown status filter.</value>
+  </data>
+  <data name="StudentNotLinked" xml:space="preserve">
+    <value>The student has no active assignment with this psychologist.</value>
+  </data>
 </root>

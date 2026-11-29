@@ -9,6 +9,6 @@ public static class UserResourceFromEntityAssembler
     {
         ArgumentNullException.ThrowIfNull(user);
         return new UserResource(user.Id.Value, user.Email, user.Role.ToString().ToLowerInvariant(),
-            user.IsSessionActive, user.CreatedAt, profileId);
+            user.IsSessionActive, user.CreatedAt, profileId, user.FirstName, user.LastName);
     }
 }
