@@ -1,5 +1,6 @@
 namespace VocaFy.NextPath.Platform.Iam.Interfaces.Rest.Resources;
 
+
 public record SignUpResource(
     string Email,
     string Password,
@@ -8,4 +9,6 @@ public record SignUpResource(
     string? CurrentCycle,
     string? LinkedPsychologistCode,
     string? ProfessionalLicense,
-    string? Specialty);
+    string? Specialty,
+    string? FirstName = null,
+    string? LastName = null);

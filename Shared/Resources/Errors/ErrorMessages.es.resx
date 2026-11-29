@@ -60,4 +60,64 @@
   <data name="WeakPassword" xml:space="preserve">
     <value>La contraseña debe tener entre 12 y 72 caracteres, con al menos una letra y un número.</value>
   </data>
+  <data name="StudentProfileRequired" xml:space="preserve">
+    <value>Solo los estudiantes con perfil de estudiante pueden hacer esto.</value>
+  </data>
+  <data name="PsychologistProfileRequired" xml:space="preserve">
+    <value>Solo los psicólogos con perfil de psicólogo pueden hacer esto.</value>
+  </data>
+  <data name="StudentRequestNotFound" xml:space="preserve">
+    <value>Solicitud de acompañamiento no encontrada.</value>
+  </data>
+  <data name="AssignmentNotFound" xml:space="preserve">
+    <value>Vinculación no encontrada.</value>
+  </data>
+  <data name="PendingRequestAlreadyExists" xml:space="preserve">
+    <value>Ya tienes una solicitud pendiente. Espera la respuesta o cancélala antes de enviar otra.</value>
+  </data>
+  <data name="StudentAlreadyLinked" xml:space="preserve">
+    <value>El estudiante ya tiene una vinculación activa con un psicólogo.</value>
+  </data>
+  <data name="PsychologistNotAcceptingRequests" xml:space="preserve">
+    <value>El psicólogo pausó la recepción de nuevas solicitudes.</value>
+  </data>
+  <data name="PsychologistAtCapacity" xml:space="preserve">
+    <value>El psicólogo no tiene cupos disponibles.</value>
+  </data>
+  <data name="RequestNotPending" xml:space="preserve">
+    <value>Solo se pueden aceptar, rechazar o cancelar solicitudes pendientes.</value>
+  </data>
+  <data name="RequestPreviouslyRejected" xml:space="preserve">
+    <value>Este psicólogo ya rechazó tu solicitud. Elige un profesional distinto.</value>
+  </data>
+  <data name="NotRequestParticipant" xml:space="preserve">
+    <value>Solo puedes gestionar tus propias solicitudes.</value>
+  </data>
+  <data name="NotAssignmentParticipant" xml:space="preserve">
+    <value>Solo puedes gestionar tus propias vinculaciones.</value>
+  </data>
+  <data name="AssignmentNotActive" xml:space="preserve">
+    <value>La vinculación ya fue finalizada.</value>
+  </data>
+  <data name="InvalidCapacity" xml:space="preserve">
+    <value>La capacidad debe estar entre 1 y 50 estudiantes.</value>
+  </data>
+  <data name="CapacityBelowActiveStudents" xml:space="preserve">
+    <value>La capacidad no puede ser menor que tu cantidad actual de estudiantes activos.</value>
+  </data>
+  <data name="ConcurrentLinkChange" xml:space="preserve">
+    <value>Los datos cambiaron mientras se procesaba la operación (por ejemplo, se aceptó otra solicitud al mismo tiempo). Recarga e inténtalo de nuevo.</value>
+  </data>
+  <data name="InvalidLinkData" xml:space="preserve">
+    <value>Los datos de la solicitud no son válidos.</value>
+  </data>
+  <data name="LinkChangeRequiresRequest" xml:space="preserve">
+    <value>El psicólogo vinculado no se cambia desde el perfil. Envía una solicitud de acompañamiento.</value>
+  </data>
+  <data name="InvalidLinkStatus" xml:space="preserve">
+    <value>Filtro de estado desconocido.</value>
+  </data>
+  <data name="StudentNotLinked" xml:space="preserve">
+    <value>El estudiante no tiene una vinculación activa con este psicólogo.</value>
+  </data>
 </root>

@@ -16,6 +16,8 @@ public class UserCommandService(
     IUserRepository userRepository,
     IStudentRepository studentRepository,
     IPsychologistRepository psychologistRepository,
+    IStudentRequestRepository studentRequestRepository,
+    IPsychologistStudentAssignmentRepository assignmentRepository,
     ITokenService tokenService,
     IHashingService hashingService,
     IUnitOfWork unitOfWork)
@@ -33,7 +35,8 @@ public class UserCommandService(
         if (await userRepository.ExistsByEmailAsync(command.Email, cancellationToken))
             return Result<(User, Guid)>.Failure(IamErrors.EmailAlreadyTaken, IamError.EmailAlreadyTaken);
 
-        var user = new User(command.Email, hashingService.HashPassword(command.Password), role);
+        var user = new User(command.Email, hashingService.HashPassword(command.Password), role, command.FirstName,
+            command.LastName);
         Guid profileId;
 
         if (role == EUserRole.Student)
@@ -41,13 +44,31 @@ public class UserCommandService(
             if (string.IsNullOrWhiteSpace(command.SchoolOrUniversity) || string.IsNullOrWhiteSpace(command.CurrentCycle))
                 return Result<(User, Guid)>.Failure(IamErrors.MissingStudentData, IamError.MissingStudentData);
 
+            // A linking code no longer links directly: it sends a pending support request to that psychologist,
+            // who must accept it explicitly (and only if they are available).
+            Psychologist? requestedPsychologist = null;
             var linkingCode = Psychologist.NormalizeLinkingCode(command.LinkedPsychologistCode);
-            if (linkingCode is not null &&
-                !await psychologistRepository.ExistsByUniqueLinkingCodeAsync(linkingCode, cancellationToken))
-                return Result<(User, Guid)>.Failure(IamErrors.InvalidLinkingCode, IamError.InvalidLinkingCode);
+            if (linkingCode is not null)
+            {
+                requestedPsychologist =
+                    await psychologistRepository.FindByUniqueLinkingCodeAsync(linkingCode, cancellationToken);
+                if (requestedPsychologist is null)
+                    return Result<(User, Guid)>.Failure(IamErrors.InvalidLinkingCode, IamError.InvalidLinkingCode);
+                if (!requestedPsychologist.IsAcceptingRequests)
+                    return Result<(User, Guid)>.Failure(IamErrors.PsychologistNotAcceptingRequests,
+                        IamError.PsychologistNotAcceptingRequests);
+                var activeStudents = await assignmentRepository.CountActiveByPsychologistIdAsync(
+                    requestedPsychologist.Id, cancellationToken);
+                if (!requestedPsychologist.HasFreeSlots(activeStudents))
+                    return Result<(User, Guid)>.Failure(IamErrors.PsychologistAtCapacity,
+                        IamError.PsychologistAtCapacity);
+            }
 
-            var student = new Student(user.Id, command.SchoolOrUniversity, command.CurrentCycle, linkingCode);
+            var student = new Student(user.Id, command.SchoolOrUniversity, command.CurrentCycle, null);
             await studentRepository.AddAsync(student, cancellationToken);
+            if (requestedPsychologist is not null)
+                await studentRequestRepository.AddAsync(
+                    new StudentRequest(student.Id, requestedPsychologist.Id, null), cancellationToken);
             profileId = student.Id.Value;
         }
         else

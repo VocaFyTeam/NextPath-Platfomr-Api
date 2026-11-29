@@ -21,6 +21,8 @@ public static class ModelBuilderExtensions
             user.Property(u => u.Role).HasConversion<string>().IsRequired().HasMaxLength(20);
             user.Property(u => u.IsSessionActive).IsRequired();
             user.Property(u => u.CreatedAt).IsRequired();
+            user.Property(u => u.FirstName).IsRequired().HasMaxLength(User.MaxNameLength);
+            user.Property(u => u.LastName).IsRequired().HasMaxLength(User.MaxNameLength);
         });
 
         builder.Entity<Student>(student =>
@@ -52,6 +54,74 @@ public static class ModelBuilderExtensions
             psychologist.Property(p => p.Specialty).IsRequired().HasMaxLength(100);
             psychologist.Property(p => p.UniqueLinkingCode).IsRequired().HasMaxLength(50);
             psychologist.HasIndex(p => p.UniqueLinkingCode).IsUnique();
+            psychologist.Property(p => p.Description).IsRequired().HasMaxLength(Psychologist.MaxDescriptionLength);
+            psychologist.Property(p => p.AvailabilityNote).IsRequired()
+                .HasMaxLength(Psychologist.MaxAvailabilityNoteLength);
+            psychologist.Property(p => p.MaxStudents).IsRequired();
+            psychologist.Property(p => p.IsAcceptingRequests).IsRequired();
+            psychologist.Property(p => p.LinkVersion).IsRequired().IsConcurrencyToken();
+        });
+
+        var studentIdConverter =
+            new StronglyTypedIdConverter<StudentId, Guid>(id => id.Value, value => new StudentId(value));
+        var psychologistIdConverter =
+            new StronglyTypedIdConverter<PsychologistId, Guid>(id => id.Value, value => new PsychologistId(value));
+
+        // Support requests (history is never deleted). Constraint/index names are explicit because the
+        // generated ones would exceed MySQL's 64-character limit.
+        builder.Entity<StudentRequest>(request =>
+        {
+            request.HasKey(r => r.Id);
+            request.Property(r => r.Id).HasColumnName("student_request_id")
+                .HasConversion(new StronglyTypedIdConverter<StudentRequestId, Guid>(id => id.Value,
+                    v => new StudentRequestId(v)))
+                .ValueGeneratedNever();
+            request.Property(r => r.StudentId).HasConversion(studentIdConverter).IsRequired();
+            request.Property(r => r.PsychologistId).HasConversion(psychologistIdConverter).IsRequired();
+            request.HasOne<Student>().WithMany().HasForeignKey(r => r.StudentId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_student_requests_student");
+            request.HasOne<Psychologist>().WithMany().HasForeignKey(r => r.PsychologistId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_student_requests_psychologist");
+            request.Property(r => r.Message).IsRequired().HasMaxLength(StudentRequest.MaxMessageLength);
+            request.Property(r => r.Status).HasConversion<string>().IsRequired().HasMaxLength(20);
+            request.Property(r => r.RequestedAt).IsRequired();
+            request.Property(r => r.RespondedAt);
+            request.Property(r => r.PendingStudentKey);
+            request.HasIndex(r => r.PendingStudentKey).IsUnique()
+                .HasDatabaseName("ux_student_requests_pending_student");
+            request.HasIndex(r => new { r.PsychologistId, r.Status })
+                .HasDatabaseName("ix_student_requests_psychologist_status");
+            request.HasIndex(r => r.StudentId).HasDatabaseName("ix_student_requests_student");
+            request.Ignore(r => r.IsPending);
+        });
+
+        // Accepted links (active or ended).
+        builder.Entity<PsychologistStudentAssignment>(assignment =>
+        {
+            assignment.HasKey(a => a.Id);
+            assignment.Property(a => a.Id).HasColumnName("assignment_id")
+                .HasConversion(new StronglyTypedIdConverter<PsychologistStudentAssignmentId, Guid>(id => id.Value,
+                    v => new PsychologistStudentAssignmentId(v)))
+                .ValueGeneratedNever();
+            assignment.Property(a => a.StudentId).HasConversion(studentIdConverter).IsRequired();
+            assignment.Property(a => a.PsychologistId).HasConversion(psychologistIdConverter).IsRequired();
+            assignment.HasOne<Student>().WithMany().HasForeignKey(a => a.StudentId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_assignments_student");
+            assignment.HasOne<Psychologist>().WithMany().HasForeignKey(a => a.PsychologistId)
+                .OnDelete(DeleteBehavior.Cascade).HasConstraintName("fk_assignments_psychologist");
+            assignment.Property(a => a.OriginRequestId);
+            assignment.Property(a => a.Status).HasConversion<string>().IsRequired().HasMaxLength(20);
+            assignment.Property(a => a.StartedAt).IsRequired();
+            assignment.Property(a => a.EndedAt);
+            assignment.Property(a => a.EndedBy).HasConversion<string>().HasMaxLength(20);
+            assignment.Property(a => a.EndReason).IsRequired().HasMaxLength(PsychologistStudentAssignment.MaxEndReasonLength);
+            assignment.Property(a => a.ActiveStudentKey);
+            assignment.HasIndex(a => a.ActiveStudentKey).IsUnique()
+                .HasDatabaseName("ux_assignments_active_student");
+            assignment.HasIndex(a => new { a.PsychologistId, a.Status })
+                .HasDatabaseName("ix_assignments_psychologist_status");
+            assignment.HasIndex(a => a.StudentId).HasDatabaseName("ix_assignments_student");
+            assignment.Ignore(a => a.IsActive);
         });
 
         builder.Entity<PasswordResetToken>(token =>

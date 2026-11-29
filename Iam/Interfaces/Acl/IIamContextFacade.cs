@@ -11,4 +11,10 @@ public interface IIamContextFacade
     Task<bool> ExistsStudentById(Guid studentId, CancellationToken cancellationToken);
 
     Task<string> FetchEmailByUserId(Guid userId, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     True when the psychologist and the student have an ACTIVE assignment (accepted request, not ended).
+    ///     Other contexts use it to enable messages and sessions only for linked pairs.
+    /// </summary>
+    Task<bool> HasActiveAssignment(Guid psychologistId, Guid studentId, CancellationToken cancellationToken);
 }
