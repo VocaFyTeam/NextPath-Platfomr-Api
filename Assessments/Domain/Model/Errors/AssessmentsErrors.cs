@@ -34,7 +34,15 @@ public static class AssessmentsErrors
 
     public static readonly Error TestGeneratorUnavailable =
         Error.Unexpected("Assessments.TestGeneratorUnavailable",
-            "The AI assistant could not generate a valid test right now. Try again in a moment.");
+            "The AI provider (Gemini) is not responding right now. Try again in a few minutes.");
+
+    public static readonly Error TestGeneratorNotConfigured =
+        Error.Unexpected("Assessments.TestGeneratorNotConfigured",
+            "The AI assistant is not configured on the server. Ask the administrator to set the Gemini API key.");
+
+    public static readonly Error TestGeneratorInvalidResponse =
+        Error.Unexpected("Assessments.TestGeneratorInvalidResponse",
+            "The AI returned an incomplete test. Try again or adjust the request (for example, fewer questions).");
 
     public static Error InvalidTestDraft(string detail) => Error.Validation("Assessments.InvalidTestDraft", detail);
 

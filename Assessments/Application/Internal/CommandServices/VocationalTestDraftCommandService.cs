@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using VocaFy.NextPath.Platform.Assessments.Application.CommandServices;
 using VocaFy.NextPath.Platform.Assessments.Application.Internal.OutboundServices;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model;
@@ -15,8 +16,11 @@ public class VocationalTestDraftCommandService(
     IVocationalTestRepository vocationalTestRepository,
     IVocationalTestDraftGenerator draftGenerator,
     ExternalIamService externalIamService,
-    IUnitOfWork unitOfWork) : IVocationalTestDraftCommandService
+    IUnitOfWork unitOfWork,
+    ILogger<VocationalTestDraftCommandService> logger) : IVocationalTestDraftCommandService
 {
+    private const int MaxGenerationAttempts = 2;
+
     public async Task<Result<TestDraftGeneration>> Handle(GenerateTestDraftCommand command,
         CancellationToken cancellationToken)
     {
@@ -43,20 +47,10 @@ public class VocationalTestDraftCommandService(
             brief = brief with { CurrentDraft = ToContent(draft) };
         }
 
-        GeneratedTestDraft generated;
-        try
-        {
-            generated = await draftGenerator.GenerateAsync(brief, cancellationToken);
-        }
-        catch (QuestionGeneratorUnavailableException)
-        {
-            return Result<TestDraftGeneration>.Failure(AssessmentsErrors.TestGeneratorUnavailable,
-                AssessmentsError.TestGeneratorUnavailable);
-        }
-
-        if (generated.Content.Validate() is not null)
-            return Result<TestDraftGeneration>.Failure(AssessmentsErrors.TestGeneratorUnavailable,
-                AssessmentsError.TestGeneratorUnavailable);
+        var generation = await GenerateValidDraftAsync(brief, cancellationToken);
+        if (generation.IsFailure)
+            return Result<TestDraftGeneration>.Failure(generation.DomainError, generation.Error!);
+        var generated = generation.Value!;
 
         if (draft is null)
         {
@@ -137,6 +131,43 @@ public class VocationalTestDraftCommandService(
         vocationalTestRepository.Remove(owned.Value!);
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result.Success();
+    }
+
+    private async Task<Result<GeneratedTestDraft>> GenerateValidDraftAsync(TestDraftBrief brief,
+        CancellationToken cancellationToken)
+    {
+        for (var attempt = 1; attempt <= MaxGenerationAttempts; attempt++)
+        {
+            try
+            {
+                var generated = await draftGenerator.GenerateAsync(brief, cancellationToken);
+                if (generated.Content.Validate() is not { } problem)
+                    return Result<GeneratedTestDraft>.Success(generated);
+                logger.LogWarning("AI test draft rejected (attempt {Attempt}/{Attempts}): {Problem}", attempt,
+                    MaxGenerationAttempts, problem);
+            }
+            catch (QuestionGeneratorUnavailableException exception) when (exception.Message == "gemini-not-configured")
+            {
+                logger.LogError("AI test draft generation is not configured: set Gemini:ApiKey on the server");
+                return Result<GeneratedTestDraft>.Failure(AssessmentsErrors.TestGeneratorNotConfigured,
+                    AssessmentsError.TestGeneratorNotConfigured);
+            }
+            catch (QuestionGeneratorUnavailableException exception)
+                when (exception.Message.StartsWith("gemini-invalid", StringComparison.Ordinal))
+            {
+                logger.LogWarning("AI test draft response could not be read (attempt {Attempt}/{Attempts}): {Reason}",
+                    attempt, MaxGenerationAttempts, exception.Message);
+            }
+            catch (QuestionGeneratorUnavailableException exception)
+            {
+                logger.LogError("AI provider unavailable for test drafts: {Reason}", exception.Message);
+                return Result<GeneratedTestDraft>.Failure(AssessmentsErrors.TestGeneratorUnavailable,
+                    AssessmentsError.TestGeneratorUnavailable);
+            }
+        }
+
+        return Result<GeneratedTestDraft>.Failure(AssessmentsErrors.TestGeneratorInvalidResponse,
+            AssessmentsError.TestGeneratorInvalidResponse);
     }
 
     private async Task<Result<VocationalTest>> FindEditableDraftAsync(Guid testId, Guid psychologistId,

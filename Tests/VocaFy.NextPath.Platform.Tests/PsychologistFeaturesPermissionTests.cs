@@ -93,11 +93,28 @@ public sealed class PsychologistFeaturesPermissionTests : IDisposable
         Assert.Equal(AssessmentsError.TestIsNotDraft, editPublished.Error);
     }
 
-    private async Task<T> DraftServiceAsync<T>(Func<VocationalTestDraftCommandService, Task<T>> action)
+    [Theory]
+    [InlineData("gemini-not-configured", AssessmentsError.TestGeneratorNotConfigured)]
+    [InlineData("gemini-http-429", AssessmentsError.TestGeneratorUnavailable)]
+    [InlineData("gemini-invalid-json", AssessmentsError.TestGeneratorInvalidResponse)]
+    public async Task AiProviderFailuresReturnAClearErrorAndPersistNothing(string reason, AssessmentsError expected)
+    {
+        var generator = new FailingDraftGenerator(reason);
+        var result = await DraftServiceAsync(service => service.Handle(new GenerateTestDraftCommand(
+            _psychologistUser, null, new TestDraftBrief("Objetivo", null, 5, null, [], null)), default), generator);
+
+        Assert.Equal(expected, result.Error);
+        Assert.Equal(reason.StartsWith("gemini-invalid") ? 2 : 1, generator.Calls);
+        Assert.Empty(await TestsVisibleToAsync(_psychologistUser));
+    }
+
+    private async Task<T> DraftServiceAsync<T>(Func<VocationalTestDraftCommandService, Task<T>> action,
+        IVocationalTestDraftGenerator? generator = null)
     {
         await using var context = _database.NewContext();
         return await action(new VocationalTestDraftCommandService(new VocationalTestRepository(context),
-            new FakeDraftGenerator(), new AssessmentsIam(_iam), new UnitOfWork(context)));
+            generator ?? new FakeDraftGenerator(), new AssessmentsIam(_iam), new UnitOfWork(context),
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<VocationalTestDraftCommandService>.Instance));
     }
 
     private async Task<List<VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.VocationalTest>> TestsVisibleToAsync(Guid userId)
@@ -186,6 +203,17 @@ public sealed class PsychologistFeaturesPermissionTests : IDisposable
         Assert.Equal(VocationalResourcesError.NotResourceOwner, foreignDelete.Error);
         Assert.True((await commands.Handle(new DeleteVocationalResourceCommand(resourceId, _psychologistUser),
             default)).IsSuccess);
+    }
+
+    private sealed class FailingDraftGenerator(string reason) : IVocationalTestDraftGenerator
+    {
+        public int Calls { get; private set; }
+
+        public Task<GeneratedTestDraft> GenerateAsync(TestDraftBrief brief, CancellationToken cancellationToken)
+        {
+            Calls++;
+            throw new QuestionGeneratorUnavailableException(reason);
+        }
     }
 
     private sealed class FakeDraftGenerator : IVocationalTestDraftGenerator

@@ -26,14 +26,26 @@ public class GeminiTestDraftGenerator(GeminiQuestionGenerator gemini) : IVocatio
             throw new QuestionGeneratorUnavailableException("gemini-invalid-json", exception);
         }
 
-        if (draft?.Questions is null) throw new QuestionGeneratorUnavailableException("gemini-empty-draft");
+        if (draft?.Questions is null) throw new QuestionGeneratorUnavailableException("gemini-invalid-empty-draft");
 
-        var content = TestDraftContent.Create(draft.Title, draft.Description, draft.Instructions,
-            Math.Clamp(draft.DurationMinutes, 1, 180), JsonSerializer.Serialize(draft.ResultsGuide ?? [], JsonOptions),
-            draft.Questions.Take(brief.QuestionCount).Select(question => (question.Text,
-                (question.Options ?? []).Select(option => (option.Text,
-                    Enum.TryParse<EAffinityDimension>(option.Area, true, out var area) ? area : EAffinityDimension.Social)))));
+        var content = TestDraftContent.Create(Fit(draft.Title, 100), Fit(draft.Description, 500),
+            Fit(draft.Instructions, 500), Math.Clamp(draft.DurationMinutes, 1, 180),
+            JsonSerializer.Serialize(draft.ResultsGuide ?? [], JsonOptions),
+            draft.Questions
+                .Where(question => (question.Options?.Count ?? 0) >= TestDraftContent.MinOptions)
+                .Take(brief.QuestionCount)
+                .Select(question => (Fit(question.Text, 500),
+                    question.Options!.Take(TestDraftContent.MaxOptions).Select(option => (Fit(option.Text, 240),
+                        Enum.TryParse<EAffinityDimension>(option.Area, true, out var area)
+                            ? area
+                            : EAffinityDimension.Social)))));
         return new GeneratedTestDraft(draft.AssistantMessage ?? string.Empty, content);
+    }
+
+    private static string? Fit(string? text, int maxLength)
+    {
+        var trimmed = text?.Trim();
+        return trimmed is null || trimmed.Length <= maxLength ? trimmed : trimmed[..maxLength].TrimEnd();
     }
 
     private const string SystemInstruction =

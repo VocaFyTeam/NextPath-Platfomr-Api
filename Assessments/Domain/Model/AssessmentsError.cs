@@ -16,6 +16,8 @@ public enum AssessmentsError
     InvalidTestDraft,
     StudentNotLinked,
     TestGeneratorUnavailable,
+    TestGeneratorNotConfigured,
+    TestGeneratorInvalidResponse,
     OperationCancelled,
     DatabaseError,
     InternalServerError

@@ -23,6 +23,8 @@ public static class AssessmentsActionResultAssembler
         AssessmentsError.TestIsNotDraft => StatusCodes.Status409Conflict,
         AssessmentsError.InvalidTestDraft => StatusCodes.Status400BadRequest,
         AssessmentsError.TestGeneratorUnavailable => StatusCodes.Status503ServiceUnavailable,
+        AssessmentsError.TestGeneratorNotConfigured => StatusCodes.Status503ServiceUnavailable,
+        AssessmentsError.TestGeneratorInvalidResponse => StatusCodes.Status502BadGateway,
         AssessmentsError.OperationCancelled => StatusCodes.Status409Conflict,
         AssessmentsError.DatabaseError => StatusCodes.Status500InternalServerError,
         AssessmentsError.InternalServerError => StatusCodes.Status500InternalServerError,
