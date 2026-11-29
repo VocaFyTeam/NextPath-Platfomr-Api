@@ -6,7 +6,15 @@
     <InvariantGlobalization>false</InvariantGlobalization>
     <LangVersion>14</LangVersion>
     <Version>0.1.0</Version>
+    <UserSecretsId>vocafy-nextpath-platform</UserSecretsId>
   </PropertyGroup>
+  <ItemGroup>
+    <!-- The test project lives inside this folder but is built separately. -->
+    <Compile Remove="Tests/**" />
+    <Content Remove="Tests/**" />
+    <None Remove="Tests/**" />
+    <EmbeddedResource Remove="Tests/**" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.EntityFrameworkCore" Version="10.0.14" />
     <PackageReference Include="Microsoft.EntityFrameworkCore.Relational" Version="10.0.14" />

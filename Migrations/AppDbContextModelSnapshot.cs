@@ -19,11 +19,86 @@ namespace VocaFy.NextPath.Platform.Migrations
                 .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
 
+            modelBuilder.Entity("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.AssessmentVersion", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("id");
+
+                    b.Property<string>("BlueprintCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("blueprint_code");
+
+                    b.Property<string>("BlueprintVersion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("blueprint_version");
+
+                    b.Property<string>("FallbackReason")
+                        .HasMaxLength(200)
+                        .HasColumnType("varchar(200)")
+                        .HasColumnName("fallback_reason");
+
+                    b.Property<DateTime>("GeneratedAt")
+                        .HasColumnType("datetime(6)")
+                        .HasColumnName("generated_at");
+
+                    b.Property<string>("ModelId")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("varchar(60)")
+                        .HasColumnName("model_id");
+
+                    b.Property<string>("PromptVersion")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("varchar(30)")
+                        .HasColumnName("prompt_version");
+
+                    b.Property<string>("Source")
+                        .IsRequired()
+                        .HasMaxLength(15)
+                        .HasColumnType("varchar(15)")
+                        .HasColumnName("source");
+
+                    b.Property<Guid>("StudentId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("student_id");
+
+                    b.Property<string>("TestVersion")
+                        .IsRequired()
+                        .HasMaxLength(10)
+                        .HasColumnType("varchar(10)")
+                        .HasColumnName("test_version");
+
+                    b.Property<Guid>("VocationalTestId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("vocational_test_id");
+
+                    b.HasKey("Id")
+                        .HasName("p_k_assessment_versions");
+
+                    b.HasIndex("VocationalTestId")
+                        .HasDatabaseName("i_x_assessment_versions_vocational_test_id");
+
+                    b.HasIndex("StudentId", "VocationalTestId", "GeneratedAt")
+                        .HasDatabaseName("i_x_assessment_versions_student_id_vocational_test_id_generated_~");
+
+                    b.ToTable("assessment_versions");
+                });
+
             modelBuilder.Entity("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.TestResult", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("char(36)")
                         .HasColumnName("id");
+
+                    b.Property<Guid?>("AssessmentVersionId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("assessment_version_id");
 
                     b.Property<DateTime?>("CompletedAt")
                         .HasColumnType("datetime(6)")
@@ -65,6 +140,9 @@ namespace VocaFy.NextPath.Platform.Migrations
 
                     b.HasKey("Id")
                         .HasName("p_k_test_results");
+
+                    b.HasIndex("AssessmentVersionId")
+                        .HasDatabaseName("i_x_test_results_assessment_version_id");
 
                     b.HasIndex("VocationalTestId")
                         .HasDatabaseName("i_x_test_results_vocational_test_id");
@@ -149,6 +227,20 @@ namespace VocaFy.NextPath.Platform.Migrations
                         .HasColumnType("varchar(20)")
                         .HasColumnName("area");
 
+                    b.Property<Guid?>("AssessmentVersionId")
+                        .HasColumnType("char(36)")
+                        .HasColumnName("assessment_version_id");
+
+                    b.Property<string>("BlueprintDimension")
+                        .HasMaxLength(40)
+                        .HasColumnType("varchar(40)")
+                        .HasColumnName("blueprint_dimension");
+
+                    b.Property<string>("Indicator")
+                        .HasMaxLength(80)
+                        .HasColumnType("varchar(80)")
+                        .HasColumnName("indicator");
+
                     b.Property<int>("Order")
                         .HasColumnType("int")
                         .HasColumnName("order");
@@ -171,12 +263,15 @@ namespace VocaFy.NextPath.Platform.Migrations
                         .HasColumnType("varchar(10)")
                         .HasColumnName("type");
 
-                    b.Property<Guid>("VocationalTestId")
+                    b.Property<Guid?>("VocationalTestId")
                         .HasColumnType("char(36)")
                         .HasColumnName("vocational_test_id");
 
                     b.HasKey("Id")
                         .HasName("p_k_test_questions");
+
+                    b.HasIndex("AssessmentVersionId")
+                        .HasDatabaseName("i_x_test_questions_assessment_version_id");
 
                     b.HasIndex("VocationalTestId")
                         .HasDatabaseName("i_x_test_questions_vocational_test_id");
@@ -1123,8 +1218,23 @@ namespace VocaFy.NextPath.Platform.Migrations
                     b.HasDiscriminator().HasValue("INDIVIDUAL");
                 });
 
+            modelBuilder.Entity("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.AssessmentVersion", b =>
+                {
+                    b.HasOne("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.VocationalTest", null)
+                        .WithMany()
+                        .HasForeignKey("VocationalTestId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("f_k_assessment_versions__vocational_test_vocational_test_id");
+                });
+
             modelBuilder.Entity("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.TestResult", b =>
                 {
+                    b.HasOne("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.AssessmentVersion", null)
+                        .WithMany()
+                        .HasForeignKey("AssessmentVersionId")
+                        .HasConstraintName("f_k_test_results_assessment_versions_assessment_version_id");
+
                     b.HasOne("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.VocationalTest", null)
                         .WithMany()
                         .HasForeignKey("VocationalTestId")
@@ -1244,11 +1354,16 @@ namespace VocaFy.NextPath.Platform.Migrations
 
             modelBuilder.Entity("VocaFy.NextPath.Platform.Assessments.Domain.Model.Entities.TestQuestion", b =>
                 {
+                    b.HasOne("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.AssessmentVersion", null)
+                        .WithMany("Questions")
+                        .HasForeignKey("AssessmentVersionId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasConstraintName("f_k_test_questions_assessment_versions_assessment_version_id");
+
                     b.HasOne("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.VocationalTest", null)
                         .WithMany("Questions")
                         .HasForeignKey("VocationalTestId")
                         .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired()
                         .HasConstraintName("f_k_test_questions_vocational_tests_vocational_test_id");
 
                     b.OwnsMany("VocaFy.NextPath.Platform.Assessments.Domain.Model.ValueObjects.QuestionOption", "Options", b1 =>
@@ -1438,6 +1553,11 @@ namespace VocaFy.NextPath.Platform.Migrations
                         });
 
                     b.Navigation("Participants");
+                });
+
+            modelBuilder.Entity("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.AssessmentVersion", b =>
+                {
+                    b.Navigation("Questions");
                 });
 
             modelBuilder.Entity("VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates.VocationalTest", b =>

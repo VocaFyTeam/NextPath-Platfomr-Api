@@ -29,10 +29,22 @@ public partial class TestResult : AggregateRoot
         Version = test.Version;
     }
 
+    public TestResult(Guid studentId, VocationalTest test, AssessmentVersion? assessmentVersion) : this(studentId, test)
+    {
+        if (assessmentVersion is null) return;
+        if (!assessmentVersion.BelongsTo(studentId, test.Id.Value))
+            throw new ArgumentException("The assessment version belongs to another student or test.",
+                nameof(assessmentVersion));
+        AssessmentVersionId = assessmentVersion.Id;
+    }
+
     public TestResultId Id { get; }
     public Guid StudentId { get; private set; }
     public VocationalTestId VocationalTestId { get; private set; }
     public string Version { get; private set; }
+
+    /// <summary>Frozen question set answered in this attempt; null for attempts made before versions existed.</summary>
+    public AssessmentVersionId? AssessmentVersionId { get; private set; }
     public ETestResultStatus Status { get; private set; }
     public string Summary { get; private set; }
     public AffinityProfile Scores { get; private set; }
@@ -67,6 +79,16 @@ public partial class TestResult : AggregateRoot
         Status = ETestResultStatus.Completed;
         CompletedAt = DateTime.UtcNow;
         AddDomainEvent(new TestResultCompletedEvent(Id, StudentId, VocationalTestId, scores.HollandCode));
+    }
+
+    /// <summary>Moves a pending attempt to another question set of the same student and test.</summary>
+    public void UseAssessmentVersion(AssessmentVersion assessmentVersion)
+    {
+        EnsureNotCompleted();
+        if (!assessmentVersion.BelongsTo(StudentId, VocationalTestId.Value))
+            throw new ArgumentException("The assessment version belongs to another student or test.",
+                nameof(assessmentVersion));
+        AssessmentVersionId = assessmentVersion.Id;
     }
 
     private void ReplaceAnswers(IReadOnlyDictionary<Guid, string> answers)

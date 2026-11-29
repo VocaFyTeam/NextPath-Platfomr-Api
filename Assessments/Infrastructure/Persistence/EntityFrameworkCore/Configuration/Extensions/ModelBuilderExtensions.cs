@@ -11,7 +11,7 @@ public static class ModelBuilderExtensions
 {
     public static void ApplyAssessmentsConfiguration(this ModelBuilder builder)
     {
-        // ---------- VocationalTest (aggregate) ----------
+        
         builder.Entity<VocationalTest>().HasKey(t => t.Id);
         builder.Entity<VocationalTest>().Property(t => t.Id)
             .HasConversion(new StronglyTypedIdConverter<VocationalTestId, Guid>(id => id.Value,
@@ -28,19 +28,25 @@ public static class ModelBuilderExtensions
         builder.Entity<VocationalTest>()
             .HasMany(t => t.Questions)
             .WithOne()
-            .HasForeignKey(q => q.VocationalTestId);
+            .HasForeignKey(q => q.VocationalTestId)
+            .OnDelete(DeleteBehavior.Cascade);
 
-        // ---------- TestQuestion (entity inside VocationalTest) ----------
+        
         builder.Entity<TestQuestion>().HasKey(q => q.Id);
         builder.Entity<TestQuestion>().Property(q => q.Id)
             .HasConversion(new StronglyTypedIdConverter<TestQuestionId, Guid>(id => id.Value,
                 value => new TestQuestionId(value)))
             .IsRequired()
             .ValueGeneratedNever();
+        
         builder.Entity<TestQuestion>().Property(q => q.VocationalTestId)
             .HasConversion(new StronglyTypedIdConverter<VocationalTestId, Guid>(id => id.Value,
-                value => new VocationalTestId(value)))
-            .IsRequired();
+                value => new VocationalTestId(value)));
+        builder.Entity<TestQuestion>().Property(q => q.AssessmentVersionId)
+            .HasConversion(new StronglyTypedIdConverter<AssessmentVersionId, Guid>(id => id.Value,
+                value => new AssessmentVersionId(value)));
+        builder.Entity<TestQuestion>().Property(q => q.BlueprintDimension).HasMaxLength(40);
+        builder.Entity<TestQuestion>().Property(q => q.Indicator).HasMaxLength(80);
         builder.Entity<TestQuestion>().Property(q => q.Type).HasConversion<string>().HasMaxLength(10);
         builder.Entity<TestQuestion>().Property(q => q.Text).IsRequired().HasMaxLength(500);
         builder.Entity<TestQuestion>().Property(q => q.Area).HasConversion<string>().HasMaxLength(20);
@@ -55,7 +61,35 @@ public static class ModelBuilderExtensions
             o.Property(p => p.Area).HasConversion<string>().HasMaxLength(20);
         });
 
-        // ---------- TestResult (aggregate) ----------
+        
+        builder.Entity<AssessmentVersion>().HasKey(v => v.Id);
+        builder.Entity<AssessmentVersion>().Property(v => v.Id)
+            .HasConversion(new StronglyTypedIdConverter<AssessmentVersionId, Guid>(id => id.Value,
+                value => new AssessmentVersionId(value)))
+            .IsRequired()
+            .ValueGeneratedNever();
+        builder.Entity<AssessmentVersion>().Property(v => v.VocationalTestId)
+            .HasConversion(new StronglyTypedIdConverter<VocationalTestId, Guid>(id => id.Value,
+                value => new VocationalTestId(value)))
+            .IsRequired();
+        builder.Entity<AssessmentVersion>().HasOne<VocationalTest>().WithMany().HasForeignKey(v => v.VocationalTestId);
+        builder.Entity<AssessmentVersion>().Property(v => v.StudentId).IsRequired();
+        builder.Entity<AssessmentVersion>().Property(v => v.TestVersion).IsRequired().HasMaxLength(10);
+        builder.Entity<AssessmentVersion>().Property(v => v.Source).HasConversion<string>().HasMaxLength(15);
+        builder.Entity<AssessmentVersion>().Property(v => v.BlueprintCode).IsRequired().HasMaxLength(30);
+        builder.Entity<AssessmentVersion>().Property(v => v.BlueprintVersion).IsRequired().HasMaxLength(30);
+        builder.Entity<AssessmentVersion>().Property(v => v.PromptVersion).IsRequired().HasMaxLength(30);
+        builder.Entity<AssessmentVersion>().Property(v => v.ModelId).IsRequired().HasMaxLength(60);
+        builder.Entity<AssessmentVersion>().Property(v => v.FallbackReason).HasMaxLength(200);
+        builder.Entity<AssessmentVersion>().Property(v => v.GeneratedAt).IsRequired();
+        builder.Entity<AssessmentVersion>().HasIndex(v => new { v.StudentId, v.VocationalTestId, v.GeneratedAt });
+        builder.Entity<AssessmentVersion>()
+            .HasMany(v => v.Questions)
+            .WithOne()
+            .HasForeignKey(q => q.AssessmentVersionId)
+            .OnDelete(DeleteBehavior.Cascade);
+
+        
         builder.Entity<TestResult>().HasKey(r => r.Id);
         builder.Entity<TestResult>().Property(r => r.Id)
             .HasConversion(new StronglyTypedIdConverter<TestResultId, Guid>(id => id.Value,
@@ -68,6 +102,10 @@ public static class ModelBuilderExtensions
                 value => new VocationalTestId(value)))
             .IsRequired();
         builder.Entity<TestResult>().HasOne<VocationalTest>().WithMany().HasForeignKey(r => r.VocationalTestId);
+        builder.Entity<TestResult>().Property(r => r.AssessmentVersionId)
+            .HasConversion(new StronglyTypedIdConverter<AssessmentVersionId, Guid>(id => id.Value,
+                value => new AssessmentVersionId(value)));
+        builder.Entity<TestResult>().HasOne<AssessmentVersion>().WithMany().HasForeignKey(r => r.AssessmentVersionId);
         builder.Entity<TestResult>().Property(r => r.Version).IsRequired().HasMaxLength(10);
         builder.Entity<TestResult>().Property(r => r.Status).HasConversion<string>().HasMaxLength(15);
         builder.Entity<TestResult>().Property(r => r.Summary).HasMaxLength(120);

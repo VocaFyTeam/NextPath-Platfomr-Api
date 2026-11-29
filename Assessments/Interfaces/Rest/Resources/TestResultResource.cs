@@ -13,4 +13,5 @@ public record TestResultResource(
     string Summary,
     ScoresResource Scores,
     IEnumerable<CareerMatchResource> CareerMatches,
-    IDictionary<string, string> Answers);
+    IDictionary<string, string> Answers,
+    Guid? AssessmentVersionId);

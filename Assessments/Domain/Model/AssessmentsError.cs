@@ -8,6 +8,8 @@ public enum AssessmentsError
     DuplicateVocationalTestTitle,
     InvalidAnswers,
     TestResultAlreadyCompleted,
+    AssessmentVersionNotFound,
+    AssessmentVersionMismatch,
     OperationCancelled,
     DatabaseError,
     InternalServerError
