@@ -156,6 +156,10 @@ builder.Services.AddScoped<VocaFy.NextPath.Platform.Counseling.Domain.Repositori
 builder.Services.AddScoped<VocaFy.NextPath.Platform.Counseling.Application.CommandServices.ISessionCommandService, VocaFy.NextPath.Platform.Counseling.Application.Internal.CommandServices.SessionCommandService>();
 builder.Services.AddScoped<VocaFy.NextPath.Platform.Counseling.Application.QueryServices.ISessionQueryService, VocaFy.NextPath.Platform.Counseling.Application.Internal.QueryServices.SessionQueryService>();
 builder.Services.AddScoped<VocaFy.NextPath.Platform.Counseling.Application.Internal.OutboundServices.ExternalIamService>();
+builder.Services.AddScoped<VocaFy.NextPath.Platform.Counseling.Domain.Repositories.IConversationRepository, VocaFy.NextPath.Platform.Counseling.Infrastructure.Persistence.EntityFrameworkCore.Repositories.ConversationRepository>();
+builder.Services.AddScoped<VocaFy.NextPath.Platform.Counseling.Domain.Repositories.IMessageRepository, VocaFy.NextPath.Platform.Counseling.Infrastructure.Persistence.EntityFrameworkCore.Repositories.MessageRepository>();
+builder.Services.AddScoped<VocaFy.NextPath.Platform.Counseling.Application.CommandServices.IMessagingCommandService, VocaFy.NextPath.Platform.Counseling.Application.Internal.CommandServices.MessagingCommandService>();
+builder.Services.AddScoped<VocaFy.NextPath.Platform.Counseling.Application.QueryServices.IMessagingQueryService, VocaFy.NextPath.Platform.Counseling.Application.Internal.QueryServices.MessagingQueryService>();
 
 // Career Exploration, Tasks and Monitoring are registered when they compile against Shared/IAM:
 

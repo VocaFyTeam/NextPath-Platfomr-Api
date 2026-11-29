@@ -9,4 +9,7 @@ public record VocationalResourceResource(
     string Description,
     string CoverUrl,
     string FileUrl,
-    string UpdatedAt);
+    string UpdatedAt,
+    string? FileName = null,
+    string? ContentType = null,
+    long? FileSizeBytes = null);

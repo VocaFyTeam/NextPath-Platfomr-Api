@@ -14,6 +14,9 @@ public interface IStudentTaskRepository : IBaseRepository<StudentTask>
         CancellationToken cancellationToken = default);
 
     /// <summary>Tasks of the student ordered by <c>Order</c> (then by id).</summary>
+    Task<IEnumerable<StudentTask>> FindByStudentIdsAsync(IReadOnlyCollection<StudentId> studentIds,
+        CancellationToken cancellationToken = default);
+
     Task<IEnumerable<StudentTask>> FindByStudentIdAsync(StudentId studentId,
         CancellationToken cancellationToken = default);
 

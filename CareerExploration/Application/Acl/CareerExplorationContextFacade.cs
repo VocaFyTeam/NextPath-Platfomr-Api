@@ -10,14 +10,14 @@ public class CareerExplorationContextFacade(
     IFavoriteCareerQueryService favoriteCareerQueryService)
     : ICareerExplorationContextFacade
 {
-    public async Task<int> CountFavoritesByStudentId(int studentId, CancellationToken cancellationToken = default)
+    public async Task<int> CountFavoritesByStudentId(Guid studentId, CancellationToken cancellationToken = default)
     {
         var favorites = await favoriteCareerQueryService.Handle(
             new GetFavoriteCareersByStudentIdQuery(new StudentId(studentId)), cancellationToken);
         return favorites.Count();
     }
 
-    public async Task<IReadOnlyList<FavoriteCareerSummary>> FetchFavoriteCareersByStudentId(int studentId,
+    public async Task<IReadOnlyList<FavoriteCareerSummary>> FetchFavoriteCareersByStudentId(Guid studentId,
         CancellationToken cancellationToken = default)
     {
         var favorites = (await favoriteCareerQueryService.Handle(

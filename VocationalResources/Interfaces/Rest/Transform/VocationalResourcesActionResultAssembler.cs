@@ -15,6 +15,7 @@ public static class VocationalResourcesActionResultAssembler
         VocationalResourcesError.NotAPsychologist => StatusCodes.Status403Forbidden,
         VocationalResourcesError.NotResourceOwner => StatusCodes.Status403Forbidden,
         VocationalResourcesError.DuplicateResourceTitle => StatusCodes.Status409Conflict,
+        VocationalResourcesError.InvalidResourceFile => StatusCodes.Status400BadRequest,
         VocationalResourcesError.OperationCancelled => StatusCodes.Status409Conflict,
         VocationalResourcesError.DatabaseError => StatusCodes.Status500InternalServerError,
         VocationalResourcesError.InternalServerError => StatusCodes.Status500InternalServerError,

@@ -19,9 +19,9 @@ public record CareerProfileSummary(
 /// </summary>
 public interface ICareerExplorationContextFacade
 {
-    Task<int> CountFavoritesByStudentId(int studentId, CancellationToken cancellationToken = default);
+    Task<int> CountFavoritesByStudentId(Guid studentId, CancellationToken cancellationToken = default);
 
-    Task<IReadOnlyList<FavoriteCareerSummary>> FetchFavoriteCareersByStudentId(int studentId,
+    Task<IReadOnlyList<FavoriteCareerSummary>> FetchFavoriteCareersByStudentId(Guid studentId,
         CancellationToken cancellationToken = default);
 
     Task<IReadOnlyList<CareerProfileSummary>> FetchCareerProfiles(CancellationToken cancellationToken = default);

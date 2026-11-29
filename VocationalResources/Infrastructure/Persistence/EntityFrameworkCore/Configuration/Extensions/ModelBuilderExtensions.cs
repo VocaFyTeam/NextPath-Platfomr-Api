@@ -1,3 +1,4 @@
+using VocaFy.NextPath.Platform.VocationalResources.Domain.Model.Entities;
 using VocaFy.NextPath.Platform.VocationalResources.Domain.Model.Aggregates;
 using VocaFy.NextPath.Platform.VocationalResources.Domain.Model.ValueObjects;
 using VocaFy.NextPath.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration.ValueConverters;
@@ -29,6 +30,23 @@ public static class ModelBuilderExtensions
             resource.Property(r => r.Description).HasColumnType("text");
             resource.Property(r => r.CoverUrl).HasMaxLength(255);
             resource.Property(r => r.FileUrl).IsRequired().HasMaxLength(255);
+            resource.Property(r => r.FileName).HasMaxLength(255);
+            resource.Property(r => r.ContentType).HasMaxLength(150);
+            resource.Ignore(r => r.HasStoredFile);
+            resource.Ignore(r => r.StoredFileUrl);
+        });
+
+        builder.Entity<VocationalResourceFile>(file =>
+        {
+            file.ToTable("vocational_resource_files");
+            file.HasKey(f => f.ResourceId);
+            file.Property(f => f.ResourceId).HasColumnName("resource_id")
+                .HasConversion(new StronglyTypedIdConverter<VocationalResourceId, Guid>(id => id.Value,
+                    v => new VocationalResourceId(v)))
+                .ValueGeneratedNever();
+            file.Property(f => f.Content).IsRequired().HasColumnType("longblob");
+            file.HasOne<VocationalResource>().WithOne().HasForeignKey<VocationalResourceFile>(f => f.ResourceId)
+                .OnDelete(DeleteBehavior.Cascade);
         });
     }
 }

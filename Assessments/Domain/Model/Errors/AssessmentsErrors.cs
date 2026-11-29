@@ -23,6 +23,25 @@ public static class AssessmentsErrors
         Error.Validation("Assessments.AssessmentVersionMismatch",
             "The assessment version does not belong to this student and vocational test.");
 
+    public static readonly Error PsychologistRoleRequired =
+        Error.Forbidden("Assessments.PsychologistRoleRequired", "Only psychologists can create tests with AI.");
+
+    public static readonly Error NotTestAuthor =
+        Error.Forbidden("Assessments.NotTestAuthor", "Only the psychologist who created the test can change it.");
+
+    public static readonly Error TestIsNotDraft =
+        Error.Conflict("Assessments.TestIsNotDraft", "Only drafts can be edited or deleted.");
+
+    public static readonly Error TestGeneratorUnavailable =
+        Error.Unexpected("Assessments.TestGeneratorUnavailable",
+            "The AI assistant could not generate a valid test right now. Try again in a moment.");
+
+    public static Error InvalidTestDraft(string detail) => Error.Validation("Assessments.InvalidTestDraft", detail);
+
+    public static Error StudentNotLinked(Guid studentId) =>
+        Error.Forbidden("Assessments.StudentNotLinked",
+            $"The student {studentId} has no active assignment with you.");
+
     public static Error DuplicateVocationalTestTitle(string title) =>
         Error.Conflict("Assessments.DuplicateVocationalTestTitle",
             $"A vocational test with the title '{title}' already exists.");

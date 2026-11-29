@@ -13,6 +13,9 @@ public interface IFavoriteCareerRepository : IBaseRepository<FavoriteCareer>
     Task<FavoriteCareer?> FindByFavoriteCareerIdAsNoTrackingAsync(FavoriteCareerId favoriteCareerId,
         CancellationToken cancellationToken = default);
 
+    Task<IEnumerable<FavoriteCareer>> FindByStudentIdsAsync(IReadOnlyCollection<StudentId> studentIds,
+        CancellationToken cancellationToken = default);
+
     Task<IEnumerable<FavoriteCareer>> FindByStudentIdAsync(StudentId studentId,
         CancellationToken cancellationToken = default);
 

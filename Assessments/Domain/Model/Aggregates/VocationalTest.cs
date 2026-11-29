@@ -20,6 +20,19 @@ public class VocationalTest : AggregateRoot
         Instructions = string.Empty;
         Version = "1.0";
         Questions = new List<TestQuestion>();
+        Assignments = new List<TestAssignment>();
+        ResultsGuide = string.Empty;
+        Status = ETestStatus.Published;
+    }
+
+    private VocationalTest(Guid authorPsychologistId, TestDraftContent content) : this()
+    {
+        Id = VocationalTestId.New();
+        AuthorPsychologistId = authorPsychologistId;
+        Status = ETestStatus.Draft;
+        Type = ETestType.Choice;
+        Version = "1.0";
+        ApplyContent(content);
     }
 
     public VocationalTest(CreateVocationalTestCommand command) : this()
@@ -51,6 +64,55 @@ public class VocationalTest : AggregateRoot
     public string Version { get; private set; }
     public int DurationMinutes { get; private set; }
     public ICollection<TestQuestion> Questions { get; }
+
+    public Guid? AuthorPsychologistId { get; private set; }
+
+    public ETestStatus Status { get; private set; }
+
+    public string ResultsGuide { get; private set; }
+
+    public ICollection<TestAssignment> Assignments { get; }
+
+    public bool IsDraft => Status == ETestStatus.Draft;
+
+    public bool IsAuthoredBy(Guid psychologistId) => AuthorPsychologistId == psychologistId;
+
+    public bool IsAssignedTo(Guid studentId) => Assignments.Any(assignment => assignment.StudentId == studentId);
+
+    public bool IsVisibleTo(Guid? psychologistId, Guid? studentId) =>
+        AuthorPsychologistId is null ||
+        (psychologistId is not null && IsAuthoredBy(psychologistId.Value)) ||
+        (!IsDraft && studentId is not null && IsAssignedTo(studentId.Value));
+
+    public static VocationalTest CreateDraft(Guid authorPsychologistId, TestDraftContent content) =>
+        new(authorPsychologistId, content);
+
+    public void ReviseDraft(TestDraftContent content)
+    {
+        if (!IsDraft) throw new InvalidOperationException("Only drafts can be revised.");
+        Questions.Clear();
+        ApplyContent(content);
+    }
+
+    public void Publish(IEnumerable<Guid> studentIds)
+    {
+        Status = ETestStatus.Published;
+        Assignments.Clear();
+        foreach (var studentId in studentIds.Distinct()) Assignments.Add(new TestAssignment(studentId));
+    }
+
+    private void ApplyContent(TestDraftContent content)
+    {
+        Title = content.Title.Trim();
+        ShortName = Title.Length <= 60 ? Title : Title[..60];
+        Headline = Title.ToUpperInvariant().Length <= 120 ? Title.ToUpperInvariant() : Title.ToUpperInvariant()[..120];
+        Description = content.Description.Trim();
+        Instructions = content.Instructions.Trim();
+        DurationMinutes = content.DurationMinutes;
+        ResultsGuide = content.ResultsGuide;
+        Order = 100;
+        foreach (var question in content.Questions) AddQuestion(question);
+    }
 
     [NotMapped]
     public IEnumerable<TestQuestion> OrderedQuestions => Questions.OrderBy(question => question.Order);

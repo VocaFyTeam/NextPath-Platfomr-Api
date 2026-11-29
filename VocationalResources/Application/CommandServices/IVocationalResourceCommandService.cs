@@ -12,5 +12,8 @@ public interface IVocationalResourceCommandService
     Task<Result<VocationalResource>> Handle(UpdateVocationalResourceCommand command,
         CancellationToken cancellationToken);
 
+    Task<Result<VocationalResource>> Handle(UploadVocationalResourceCommand command,
+        CancellationToken cancellationToken);
+
     Task<Result> Handle(DeleteVocationalResourceCommand command, CancellationToken cancellationToken);
 }

@@ -1,3 +1,4 @@
+using VocaFy.NextPath.Platform.Shared.Interfaces.Rest.Extensions;
 using System.Net.Mime;
 using VocaFy.NextPath.Platform.Assessments.Application.QueryServices;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.Queries;
@@ -22,7 +23,7 @@ public class TestQuestionsController(IVocationalTestQueryService vocationalTestQ
     public async Task<IActionResult> GetQuestionsByTestId([FromQuery] Guid testId, CancellationToken cancellationToken)
     {
         var questions = await vocationalTestQueryService.Handle(
-            new GetTestQuestionsByVocationalTestIdQuery(testId), cancellationToken);
+            new GetTestQuestionsByVocationalTestIdQuery(testId, this.GetAuthenticatedUserId()), cancellationToken);
         return Ok(questions.Select(TestQuestionResourceFromEntityAssembler.ToResourceFromEntity));
     }
 }

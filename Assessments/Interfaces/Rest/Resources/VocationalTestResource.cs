@@ -11,4 +11,8 @@ public record VocationalTestResource(
     bool Featured,
     int Order,
     string Version,
-    int DurationMinutes);
+    int DurationMinutes,
+    string Status = "published",
+    Guid? AuthorPsychologistId = null,
+    IEnumerable<Guid>? AssignedStudentIds = null,
+    string ResultsGuide = "");

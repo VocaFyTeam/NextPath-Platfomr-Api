@@ -1,3 +1,4 @@
+using VocaFy.NextPath.Platform.Assessments.Domain.Model.Entities;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates;
 using VocaFy.NextPath.Platform.Shared.Domain.Repositories;
 
@@ -16,6 +17,8 @@ public interface IVocationalTestRepository : IBaseRepository<VocationalTest>
 
     /// <summary>Lists all tests ordered by the "Order" field.</summary>
     Task<IEnumerable<VocationalTest>> ListOrderedAsNoTrackingAsync(CancellationToken cancellationToken);
+
+    void RemoveQuestions(IEnumerable<TestQuestion> questions);
 
     Task<bool> ExistsByTitleAsync(string title, CancellationToken cancellationToken);
 }

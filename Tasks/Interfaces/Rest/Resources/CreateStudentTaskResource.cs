@@ -3,8 +3,7 @@ using System.ComponentModel.DataAnnotations;
 namespace VocaFy.NextPath.Platform.Tasks.Interfaces.Rest.Resources;
 
 public record CreateStudentTaskResource(
-    [property: Range(1, int.MaxValue, ErrorMessage = "StudentId must be a positive number")]
-    int StudentId,
+    Guid StudentId,
     [property: Required(ErrorMessage = "Title is required")]
     [property: MaxLength(200, ErrorMessage = "Title cannot be longer than 200 characters")]
     string Title,

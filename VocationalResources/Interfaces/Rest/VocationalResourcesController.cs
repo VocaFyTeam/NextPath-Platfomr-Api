@@ -1,3 +1,5 @@
+using VocaFy.NextPath.Platform.VocationalResources.Domain.Model.Errors;
+using VocaFy.NextPath.Platform.VocationalResources.Domain.Model;
 using System.Net.Mime;
 using VocaFy.NextPath.Platform.VocationalResources.Application.CommandServices;
 using VocaFy.NextPath.Platform.VocationalResources.Application.QueryServices;
@@ -37,8 +39,11 @@ public class VocationalResourcesController(
     public async Task<IActionResult> GetResources([FromQuery] Guid? psychologistId, [FromQuery] string? category,
         CancellationToken cancellationToken)
     {
-        var resources = await queryService.Handle(new GetAllVocationalResourcesQuery(psychologistId, category),
-            cancellationToken);
+        var userId = this.GetAuthenticatedUserId();
+        if (userId is null) return Unauthorized();
+
+        var resources = await queryService.Handle(
+            new GetAllVocationalResourcesQuery(psychologistId, category, userId.Value), cancellationToken);
         return Ok(resources.Select(VocationalResourceResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
@@ -48,14 +53,64 @@ public class VocationalResourcesController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetResourceById(Guid resourceId, CancellationToken cancellationToken)
     {
+        var userId = this.GetAuthenticatedUserId();
+        if (userId is null) return Unauthorized();
+
         var resource = await queryService.Handle(
-            new GetVocationalResourceByIdQuery(new VocationalResourceId(resourceId)), cancellationToken);
+            new GetVocationalResourceByIdQuery(new VocationalResourceId(resourceId), userId.Value), cancellationToken);
         return resource is null
             ? VocationalResourcesActionResultAssembler.ToNotFound(this, errorLocalizer, problemDetailsFactory)
             : Ok(VocationalResourceResourceFromEntityAssembler.ToResourceFromEntity(resource));
     }
 
+    [HttpGet("{resourceId:guid}/file")]
+    [EndpointSummary("Download the file of a resource")]
+    [EndpointDescription("Only the owner psychologist and the students linked to that psychologist.")]
+    [Produces(MediaTypeNames.Application.Octet)]
+    [ProducesResponseType(StatusCodes.Status200OK)]
+    [ProducesResponseType(StatusCodes.Status404NotFound)]
+    public async Task<IActionResult> DownloadResourceFile(Guid resourceId, CancellationToken cancellationToken)
+    {
+        var userId = this.GetAuthenticatedUserId();
+        if (userId is null) return Unauthorized();
+
+        var download = await queryService.Handle(new GetVocationalResourceFileQuery(resourceId, userId.Value),
+            cancellationToken);
+        return download is null
+            ? VocationalResourcesActionResultAssembler.ToNotFound(this, errorLocalizer, problemDetailsFactory)
+            : File(download.Content, download.ContentType, download.FileName);
+    }
+
     [HttpPost]
+    [Consumes("multipart/form-data")]
+    [RequestSizeLimit(12 * 1024 * 1024)]
+    [EndpointSummary("Upload a resource file")]
+    [EndpointDescription("Only psychologists. PDF, Office, text, image, audio or video files up to 10 MB.")]
+    [ProducesResponseType(typeof(VocationalResourceResource), StatusCodes.Status201Created)]
+    [ProducesResponseType(StatusCodes.Status400BadRequest)]
+    [ProducesResponseType(StatusCodes.Status403Forbidden)]
+    public async Task<IActionResult> UploadResource([FromForm] UploadVocationalResourceResource resource,
+        CancellationToken cancellationToken)
+    {
+        var userId = this.GetAuthenticatedUserId();
+        if (userId is null) return Unauthorized();
+        if (resource.File is null || string.IsNullOrWhiteSpace(resource.Title) ||
+            string.IsNullOrWhiteSpace(resource.Category))
+            return problemDetailsFactory.CreateProblemDetails(this, StatusCodes.Status400BadRequest,
+                VocationalResourcesError.InvalidResourceFile, VocationalResourcesErrors.InvalidResourceFile.Message);
+
+        using var stream = new MemoryStream();
+        await resource.File.CopyToAsync(stream, cancellationToken);
+        var command = new UploadVocationalResourceCommand(userId.Value, resource.Title, resource.Category,
+            resource.Description, resource.CoverUrl, resource.File.FileName, stream.ToArray());
+        var result = await commandService.Handle(command, cancellationToken);
+        return VocationalResourcesActionResultAssembler.ToActionResult(this, result, problemDetailsFactory,
+            created => CreatedAtAction(nameof(GetResourceById), new { resourceId = created.Id.Value },
+                VocationalResourceResourceFromEntityAssembler.ToResourceFromEntity(created)));
+    }
+
+    [HttpPost]
+    [Consumes(MediaTypeNames.Application.Json)]
     [EndpointSummary("Publish a resource")]
     [EndpointDescription("Only psychologists. The owner is the authenticated psychologist.")]
     [ProducesResponseType(typeof(VocationalResourceResource), StatusCodes.Status201Created)]

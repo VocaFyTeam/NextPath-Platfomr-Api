@@ -46,7 +46,7 @@ public static class ModelBuilderExtensions
             .IsRequired()
             .ValueGeneratedOnAdd();
         builder.Entity<FavoriteCareer>().Property(f => f.StudentId)
-            .HasConversion(new StronglyTypedIdConverter<StudentId, int>(id => id.Value, value => new StudentId(value)))
+            .HasConversion(new StronglyTypedIdConverter<StudentId, Guid>(id => id.Value, value => new StudentId(value)))
             .IsRequired();
         builder.Entity<FavoriteCareer>().Property(f => f.CareerId)
             .HasConversion(new StronglyTypedIdConverter<CareerId, int>(id => id.Value, value => new CareerId(value)))

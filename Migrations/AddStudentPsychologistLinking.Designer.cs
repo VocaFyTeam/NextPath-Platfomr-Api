@@ -6,7 +6,6 @@ using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using VocaFy.NextPath.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 
-#nullable disable
 
 namespace VocaFy.NextPath.Platform.Migrations
 {
@@ -17,7 +16,6 @@ namespace VocaFy.NextPath.Platform.Migrations
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
         {
-#pragma warning disable 612, 618
             modelBuilder
                 .HasAnnotation("ProductVersion", "10.0.14")
                 .HasAnnotation("Relational:MaxIdentifierLength", 64);
@@ -1640,7 +1638,6 @@ namespace VocaFy.NextPath.Platform.Migrations
                 {
                     b.Navigation("Observations");
                 });
-#pragma warning restore 612, 618
         }
     }
 }

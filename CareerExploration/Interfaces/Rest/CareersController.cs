@@ -81,10 +81,10 @@ public class CareersController(
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     public async Task<IActionResult> GetCareerCompatibility(
         int careerId,
-        [FromQuery] int studentId,
+        [FromQuery] Guid studentId,
         CancellationToken cancellationToken)
     {
-        if (studentId <= 0)
+        if (studentId == Guid.Empty)
             return CareerExplorationActionResultAssembler.ToBadRequest(
                 this, problemDetailsFactory, CareerExplorationError.InvalidStudentId);
 

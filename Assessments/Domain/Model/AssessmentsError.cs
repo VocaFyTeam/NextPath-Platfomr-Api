@@ -10,6 +10,12 @@ public enum AssessmentsError
     TestResultAlreadyCompleted,
     AssessmentVersionNotFound,
     AssessmentVersionMismatch,
+    PsychologistRoleRequired,
+    NotTestAuthor,
+    TestIsNotDraft,
+    InvalidTestDraft,
+    StudentNotLinked,
+    TestGeneratorUnavailable,
     OperationCancelled,
     DatabaseError,
     InternalServerError

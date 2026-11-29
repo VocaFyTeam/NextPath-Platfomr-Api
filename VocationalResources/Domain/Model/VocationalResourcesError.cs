@@ -10,6 +10,7 @@ public enum VocationalResourcesError
     NotAPsychologist,
     NotResourceOwner,
     DuplicateResourceTitle,
+    InvalidResourceFile,
     OperationCancelled,
     DatabaseError,
     InternalServerError

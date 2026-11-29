@@ -1,3 +1,4 @@
+using VocaFy.NextPath.Platform.VocationalResources.Domain.Model.Entities;
 using VocaFy.NextPath.Platform.VocationalResources.Application.CommandServices;
 using VocaFy.NextPath.Platform.VocationalResources.Application.Internal.OutboundServices;
 using VocaFy.NextPath.Platform.VocationalResources.Domain.Model;
@@ -40,6 +41,35 @@ public class VocationalResourceCommandService(
         return Result<VocationalResource>.Success(resource);
     }
 
+    public async Task<Result<VocationalResource>> Handle(UploadVocationalResourceCommand command,
+        CancellationToken cancellationToken)
+    {
+        if (!VocationalResourceFile.IsAllowed(command.FileName, command.Content.LongLength))
+            return Result<VocationalResource>.Failure(VocationalResourcesErrors.InvalidResourceFile,
+                VocationalResourcesError.InvalidResourceFile);
+
+        var psychologistId = await externalIamService.FetchPsychologistIdByUserId(command.RequesterUserId,
+            cancellationToken);
+        if (psychologistId is null)
+            return Result<VocationalResource>.Failure(VocationalResourcesErrors.NotAPsychologist,
+                VocationalResourcesError.NotAPsychologist);
+
+        if (await vocationalResourceRepository.ExistsByTitleAndPsychologistIdAsync(command.Title,
+                psychologistId.Value, null, cancellationToken))
+            return Result<VocationalResource>.Failure(VocationalResourcesErrors.DuplicateResourceTitle(command.Title),
+                VocationalResourcesError.DuplicateResourceTitle);
+
+        var resource = new VocationalResource(psychologistId.Value, command.Title, command.Category,
+            command.Description, command.CoverUrl, "pending");
+        resource.AttachStoredFile(command.FileName, VocationalResourceFile.ContentTypeOf(command.FileName),
+            command.Content.LongLength);
+        await vocationalResourceRepository.AddAsync(resource, cancellationToken);
+        await vocationalResourceRepository.AddFileAsync(new VocationalResourceFile(resource.Id, command.Content),
+            cancellationToken);
+        await unitOfWork.CompleteAsync(cancellationToken);
+        return Result<VocationalResource>.Success(resource);
+    }
+
     public async Task<Result<VocationalResource>> Handle(UpdateVocationalResourceCommand command,
         CancellationToken cancellationToken)
     {
@@ -54,7 +84,7 @@ public class VocationalResourceCommandService(
                 VocationalResourcesError.DuplicateResourceTitle);
 
         resource.UpdateDetails(command.Title, command.Category, command.Description, command.CoverUrl,
-            command.FileUrl);
+            resource.HasStoredFile ? resource.StoredFileUrl : command.FileUrl);
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<VocationalResource>.Success(resource);
     }

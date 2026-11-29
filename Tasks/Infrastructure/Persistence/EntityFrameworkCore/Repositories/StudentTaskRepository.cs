@@ -25,6 +25,17 @@ public class StudentTaskRepository(AppDbContext context)
             .FirstOrDefaultAsync(task => task.Id == studentTaskId, cancellationToken);
     }
 
+    public async Task<IEnumerable<StudentTask>> FindByStudentIdsAsync(IReadOnlyCollection<StudentId> studentIds,
+        CancellationToken cancellationToken = default)
+    {
+        if (studentIds.Count == 0) return [];
+        return await Context.Set<StudentTask>()
+            .AsNoTracking()
+            .Where(task => studentIds.Contains(task.StudentId))
+            .OrderBy(task => task.Order)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<IEnumerable<StudentTask>> FindByStudentIdAsync(StudentId studentId,
         CancellationToken cancellationToken = default)
     {
