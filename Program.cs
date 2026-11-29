@@ -1,4 +1,4 @@
-using VocaFy.NextPath.Platform.Iam.Application.Acl;
+﻿using VocaFy.NextPath.Platform.Iam.Application.Acl;
 using VocaFy.NextPath.Platform.Iam.Application.CommandServices;
 using VocaFy.NextPath.Platform.Iam.Application.Internal.CommandServices;
 using VocaFy.NextPath.Platform.Iam.Application.Internal.OutboundServices;
@@ -40,12 +40,12 @@ using ProblemDetailsFactory = VocaFy.NextPath.Platform.Shared.Interfaces.Rest.Pr
 using VocaFy.NextPath.Platform.CareerExploration;
 using VocaFy.NextPath.Platform.Tasks;
 using VocaFy.NextPath.Platform.Monitoring;
+using VocaFy.NextPath.Platform.Assessments;
 
 
 var builder = WebApplication.CreateBuilder(args);
 
-// This application runs as a console/web process; avoid Windows Event Log writes
-// that can fail under non-administrator accounts.
+
 builder.Logging.ClearProviders();
 builder.Logging.AddConsole();
 
@@ -133,6 +133,7 @@ builder.Services.AddScoped<VocaFy.NextPath.Platform.Assessments.Domain.Repositor
 builder.Services.AddScoped<VocaFy.NextPath.Platform.Assessments.Application.CommandServices.ITestResultCommandService, VocaFy.NextPath.Platform.Assessments.Application.Internal.CommandServices.TestResultCommandService>();
 builder.Services.AddScoped<VocaFy.NextPath.Platform.Assessments.Application.QueryServices.ITestResultQueryService, VocaFy.NextPath.Platform.Assessments.Application.Internal.QueryServices.TestResultQueryService>();
 builder.Services.AddScoped<VocaFy.NextPath.Platform.Assessments.Interfaces.Acl.IAssessmentsContextFacade, VocaFy.NextPath.Platform.Assessments.Application.Acl.AssessmentsContextFacade>();
+builder.Services.AddAssessmentsQuestionGeneration(builder.Configuration);
 
 // Community Bounded Context
 builder.Services.AddScoped<VocaFy.NextPath.Platform.Community.Domain.Repositories.ICommunityRepository, VocaFy.NextPath.Platform.Community.Infrastructure.Persistence.EntityFrameworkCore.Repositories.CommunityRepository>();

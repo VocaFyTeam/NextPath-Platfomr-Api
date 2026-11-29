@@ -2,9 +2,6 @@ using VocaFy.NextPath.Platform.Assessments.Domain.Model.ValueObjects;
 
 namespace VocaFy.NextPath.Platform.Assessments.Domain.Model.Entities;
 
-/// <summary>
-///     Question that belongs to a <see cref="Aggregates.VocationalTest" />.
-/// </summary>
 public class TestQuestion
 {
     public TestQuestion()
@@ -15,7 +12,7 @@ public class TestQuestion
     }
 
     public TestQuestion(int order, ETestType type, string text, EAffinityDimension? area, string? placeholder,
-        IEnumerable<QuestionOption> options) : this()
+        IEnumerable<QuestionOption> options, string? blueprintDimension = null, string? indicator = null) : this()
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(text);
         Id = TestQuestionId.New();
@@ -24,11 +21,14 @@ public class TestQuestion
         Text = text;
         Area = area;
         Placeholder = placeholder ?? string.Empty;
+        BlueprintDimension = blueprintDimension;
+        Indicator = indicator;
         foreach (var option in options) Options.Add(option);
     }
 
     public TestQuestionId Id { get; }
-    public VocationalTestId VocationalTestId { get; private set; }
+    public VocationalTestId? VocationalTestId { get; private set; }
+    public AssessmentVersionId? AssessmentVersionId { get; private set; }
     public int Order { get; private set; }
     public ETestType Type { get; private set; }
     public string Text { get; private set; }
@@ -36,11 +36,12 @@ public class TestQuestion
     public string Placeholder { get; private set; }
     public ICollection<QuestionOption> Options { get; }
 
+    public string? BlueprintDimension { get; private set; }
+
+    public string? Indicator { get; private set; }
+
     public bool IsOpen => Type == ETestType.Open;
 
-    /// <summary>
-    ///     Business rule: an open answer needs at least 3 characters; a choice answer must be one of the options.
-    /// </summary>
     public bool IsAnswered(string? answer)
     {
         if (IsOpen) return !string.IsNullOrWhiteSpace(answer) && answer.Trim().Length >= 3;

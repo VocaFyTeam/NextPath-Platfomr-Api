@@ -20,6 +20,7 @@ public static class TestResultResourceFromEntityAssembler
             new ScoresResource(entity.Scores.Artistic, entity.Scores.Social, entity.Scores.Investigative,
                 entity.Scores.Enterprising, entity.Scores.Conventional),
             entity.CareerMatches.Select(match => new CareerMatchResource(match.CareerId, match.Compatibility)),
-            entity.Answers.ToDictionary(answer => answer.QuestionId.ToString(), answer => answer.Value));
+            entity.Answers.ToDictionary(answer => answer.QuestionId.ToString(), answer => answer.Value),
+            entity.AssessmentVersionId?.Value);
     }
 }

@@ -14,7 +14,8 @@ public static class SubmitTestResultCommandFromResourceAssembler
             resource.TestId,
             AssessmentsEnumParser.ToStatus(resource.Status),
             AssessmentsEnumParser.ToAnswers(resource.Answers),
-            ToCareerMatches(resource.CareerMatches));
+            ToCareerMatches(resource.CareerMatches),
+            resource.AssessmentVersionId);
     }
 
     public static UpdateTestResultCommand ToUpdateCommandFromResource(Guid testResultId,
@@ -25,7 +26,8 @@ public static class SubmitTestResultCommandFromResourceAssembler
             testResultId,
             AssessmentsEnumParser.ToStatus(resource.Status),
             AssessmentsEnumParser.ToAnswers(resource.Answers),
-            ToCareerMatches(resource.CareerMatches));
+            ToCareerMatches(resource.CareerMatches),
+            resource.AssessmentVersionId);
     }
 
     private static List<CareerMatch> ToCareerMatches(IEnumerable<CareerMatchResource>? matches) =>

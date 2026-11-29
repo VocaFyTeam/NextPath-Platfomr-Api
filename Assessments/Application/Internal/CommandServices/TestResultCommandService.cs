@@ -2,6 +2,7 @@ using VocaFy.NextPath.Platform.Assessments.Application.CommandServices;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.Aggregates;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.Commands;
+using VocaFy.NextPath.Platform.Assessments.Domain.Model.Entities;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.Errors;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.ValueObjects;
 using VocaFy.NextPath.Platform.Assessments.Domain.Repositories;
@@ -14,6 +15,7 @@ namespace VocaFy.NextPath.Platform.Assessments.Application.Internal.CommandServi
 public class TestResultCommandService(
     ITestResultRepository testResultRepository,
     IVocationalTestRepository vocationalTestRepository,
+    IAssessmentVersionRepository assessmentVersionRepository,
     IUnitOfWork unitOfWork) : ITestResultCommandService
 {
     public async Task<Result<TestResult>> Handle(SubmitTestResultCommand command,
@@ -25,11 +27,17 @@ public class TestResultCommandService(
             return Result<TestResult>.Failure(AssessmentsErrors.VocationalTestNotFound,
                 AssessmentsError.VocationalTestNotFound);
 
-        if (!vocationalTest.ContainsAllQuestions(command.Answers.Keys))
+        var version = await FindVersionAsync(command.AssessmentVersionId, cancellationToken);
+        if (version.Error is { } versionError) return versionError;
+        if (version.Value is { } found && !found.BelongsTo(command.StudentId, command.VocationalTestId))
+            return Mismatch();
+
+        var questions = QuestionsOf(vocationalTest, version.Value);
+        if (!ContainsAllQuestions(questions, command.Answers.Keys))
             return Result<TestResult>.Failure(AssessmentsErrors.InvalidAnswers, AssessmentsError.InvalidAnswers);
 
-        var testResult = new TestResult(command.StudentId, vocationalTest);
-        ApplyAnswers(testResult, vocationalTest, command.Status, command.Answers, command.CareerMatches);
+        var testResult = new TestResult(command.StudentId, vocationalTest, version.Value);
+        ApplyAnswers(testResult, questions, command.Status, command.Answers, command.CareerMatches);
 
         await testResultRepository.AddAsync(testResult, cancellationToken);
         await unitOfWork.CompleteAsync(cancellationToken);
@@ -54,20 +62,57 @@ public class TestResultCommandService(
             return Result<TestResult>.Failure(AssessmentsErrors.VocationalTestNotFound,
                 AssessmentsError.VocationalTestNotFound);
 
-        if (!vocationalTest.ContainsAllQuestions(command.Answers.Keys))
+        var versionId = command.AssessmentVersionId ?? testResult.AssessmentVersionId?.Value;
+        var version = await FindVersionAsync(versionId, cancellationToken);
+        if (version.Error is { } versionError) return versionError;
+        if (version.Value is { } found)
+        {
+            if (!found.BelongsTo(testResult.StudentId, vocationalTest.Id.Value)) return Mismatch();
+            if (testResult.AssessmentVersionId != found.Id) testResult.UseAssessmentVersion(found);
+        }
+
+        var questions = QuestionsOf(vocationalTest, version.Value);
+        if (!ContainsAllQuestions(questions, command.Answers.Keys))
             return Result<TestResult>.Failure(AssessmentsErrors.InvalidAnswers, AssessmentsError.InvalidAnswers);
 
-        ApplyAnswers(testResult, vocationalTest, command.Status, command.Answers, command.CareerMatches);
+        ApplyAnswers(testResult, questions, command.Status, command.Answers, command.CareerMatches);
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<TestResult>.Success(testResult);
     }
 
-    private static void ApplyAnswers(TestResult testResult, VocationalTest vocationalTest,
+    private async Task<(AssessmentVersion? Value, Result<TestResult>? Error)> FindVersionAsync(Guid? versionId,
+        CancellationToken cancellationToken)
+    {
+        if (versionId is null) return (null, null);
+        var version = await assessmentVersionRepository.FindWithQuestionsByIdAsNoTrackingAsync(versionId.Value,
+            cancellationToken);
+        return version is null
+            ? (null, Result<TestResult>.Failure(AssessmentsErrors.AssessmentVersionNotFound,
+                AssessmentsError.AssessmentVersionNotFound))
+            : (version, null);
+    }
+
+    private static Result<TestResult> Mismatch() =>
+        Result<TestResult>.Failure(AssessmentsErrors.AssessmentVersionMismatch,
+            AssessmentsError.AssessmentVersionMismatch);
+
+    /// <summary>Attempts without a version (legacy) are scored with the catalog questions of the test.</summary>
+    private static List<TestQuestion> QuestionsOf(VocationalTest test, AssessmentVersion? version) =>
+        (version?.QuestionsOf(test) ?? test.Questions).ToList();
+
+    /// <summary>Business rule: every answered question must belong to the question set of the attempt.</summary>
+    private static bool ContainsAllQuestions(IEnumerable<TestQuestion> questions, IEnumerable<Guid> questionIds)
+    {
+        var ids = questions.Select(question => question.Id.Value).ToHashSet();
+        return questionIds.All(ids.Contains);
+    }
+
+    private static void ApplyAnswers(TestResult testResult, IEnumerable<TestQuestion> questions,
         ETestResultStatus status, IReadOnlyDictionary<Guid, string> answers, IEnumerable<CareerMatch> careerMatches)
     {
         if (status == ETestResultStatus.Completed)
         {
-            var scores = AffinityAnalyzer.Analyze(vocationalTest.Questions, answers);
+            var scores = AffinityAnalyzer.Analyze(questions, answers);
             testResult.Complete(answers, scores, careerMatches);
         }
         else

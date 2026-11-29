@@ -5,12 +5,16 @@ namespace VocaFy.NextPath.Platform.Assessments.Interfaces.Rest.Transform;
 
 public static class TestQuestionResourceFromEntityAssembler
 {
-    public static TestQuestionResource ToResourceFromEntity(TestQuestion entity)
+    public static TestQuestionResource ToResourceFromEntity(TestQuestion entity) =>
+        ToResourceFromEntity(entity, entity.VocationalTestId?.Value ?? Guid.Empty);
+
+    /// <summary>Generated questions have no catalog owner, so the test id comes from their version.</summary>
+    public static TestQuestionResource ToResourceFromEntity(TestQuestion entity, Guid testId)
     {
         ArgumentNullException.ThrowIfNull(entity);
         return new TestQuestionResource(
             entity.Id.Value,
-            entity.VocationalTestId.Value,
+            testId,
             entity.Order,
             AssessmentsEnumParser.ToText(entity.Type),
             entity.Text,

@@ -2,9 +2,7 @@ using VocaFy.NextPath.Platform.Assessments.Domain.Model.ValueObjects;
 
 namespace VocaFy.NextPath.Platform.Assessments.Domain.Model.Commands;
 
-/// <summary>
-///     Command to register a vocational test with its questions in the catalog.
-/// </summary>
+
 public record CreateVocationalTestCommand(
     string Title,
     string ShortName,
@@ -18,7 +16,6 @@ public record CreateVocationalTestCommand(
     int DurationMinutes,
     IEnumerable<TestQuestionData> Questions);
 
-/// <summary>Data of one question inside <see cref="CreateVocationalTestCommand" />.</summary>
 public record TestQuestionData(
     int Order,
     ETestType Type,
@@ -27,5 +24,11 @@ public record TestQuestionData(
     string? Placeholder,
     IEnumerable<QuestionOptionData> Options);
 
-/// <summary>Data of one option inside <see cref="TestQuestionData" />.</summary>
 public record QuestionOptionData(string Code, string Text, EAffinityDimension Area);
+
+public record GeneratedQuestionData(
+    int Order,
+    string Dimension,
+    string Indicator,
+    string Text,
+    IEnumerable<QuestionOptionData> Options);

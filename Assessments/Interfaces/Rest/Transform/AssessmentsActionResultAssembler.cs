@@ -6,15 +6,14 @@ using Microsoft.Extensions.Localization;
 
 namespace VocaFy.NextPath.Platform.Assessments.Interfaces.Rest.Transform;
 
-/// <summary>
-///     Turns Result&lt;T&gt; (commands) or nullable entities (queries) into HTTP responses with ProblemDetails.
-/// </summary>
 public static class AssessmentsActionResultAssembler
 {
     private static int ToStatusCode(AssessmentsError error) => error switch
     {
         AssessmentsError.VocationalTestNotFound => StatusCodes.Status404NotFound,
         AssessmentsError.TestResultNotFound => StatusCodes.Status404NotFound,
+        AssessmentsError.AssessmentVersionNotFound => StatusCodes.Status404NotFound,
+        AssessmentsError.AssessmentVersionMismatch => StatusCodes.Status400BadRequest,
         AssessmentsError.DuplicateVocationalTestTitle => StatusCodes.Status409Conflict,
         AssessmentsError.TestResultAlreadyCompleted => StatusCodes.Status409Conflict,
         AssessmentsError.InvalidAnswers => StatusCodes.Status400BadRequest,
