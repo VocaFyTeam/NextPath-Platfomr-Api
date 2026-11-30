@@ -111,6 +111,33 @@ public sealed class PsychologistMonitoringFlowTests : IDisposable
         }
     }
 
+    /// <summary>
+    ///     Reproduces "No se encontraron alumnos": the request was accepted (active assignment in IAM) but there is
+    ///     no row in historical_profiles. The previous GET /student-profiles only read that table, so it returned [].
+    /// </summary>
+    [Fact]
+    public async Task Accepted_link_without_historical_profile_is_listed_once_by_the_new_endpoint()
+    {
+        await using (var context = _database.NewContext())
+        {
+            Assert.Empty(await context.Set<HistoricalProfile>().ToListAsync());
+            var previousBehaviour = await new HistoricalProfileQueryService(new HistoricalProfileRepository(context))
+                .Handle(new GetAllHistoricalProfilesQuery(Psychologist(_psychologistUser), null, null), default);
+            Assert.Empty(previousBehaviour); // what the deployed API still returns
+        }
+
+        var listed = await SyncAsync(_psychologistUser);
+        Assert.Equal(Student(_linkedStudentUser), Assert.Single(listed).StudentId.Value);
+
+        // Repeated loads never duplicate the relation (one profile per student).
+        await SyncAsync(_psychologistUser);
+        await SyncAsync(_psychologistUser);
+        await using var check = _database.NewContext();
+        Assert.Single(await check.Set<HistoricalProfile>()
+            .Where(p => p.StudentId == new VocaFy.NextPath.Platform.Monitoring.Domain.Model.ValueObjects.StudentId(
+                Student(_linkedStudentUser))).ToListAsync());
+    }
+
     [Fact]
     public async Task Psychologist_cannot_read_results_of_students_linked_to_someone_else()
     {
