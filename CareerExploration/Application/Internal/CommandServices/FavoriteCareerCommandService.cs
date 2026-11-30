@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Logging;
 using VocaFy.NextPath.Platform.CareerExploration.Application.CommandServices;
 using VocaFy.NextPath.Platform.CareerExploration.Domain.Model;
 using VocaFy.NextPath.Platform.CareerExploration.Domain.Model.Aggregates;
@@ -13,7 +14,8 @@ namespace VocaFy.NextPath.Platform.CareerExploration.Application.Internal.Comman
 public class FavoriteCareerCommandService(
     IFavoriteCareerRepository favoriteCareerRepository,
     ICareerRepository careerRepository,
-    IUnitOfWork unitOfWork)
+    IUnitOfWork unitOfWork,
+    ILogger<FavoriteCareerCommandService> logger)
     : IFavoriteCareerCommandService
 {
     public async Task<Result<FavoriteCareer>> Handle(AddFavoriteCareerCommand command,
@@ -37,8 +39,12 @@ public class FavoriteCareerCommandService(
             await unitOfWork.CompleteAsync(cancellationToken);
             return Result<FavoriteCareer>.Success(favorite);
         }
-        catch (DbUpdateException)
+        catch (DbUpdateException exception)
         {
+            // Logged with the provider error (e.g. MySQL code and message) so a 500 is traceable in the logs.
+            logger.LogError(exception,
+                "Could not save favorite career {CareerId} of student {StudentId}: {DatabaseError}",
+                command.CareerId.Value, command.StudentId.Value, exception.GetBaseException().Message);
             // Two simultaneous requests can both pass the check above; the unique index stops the second one.
             var duplicated = await favoriteCareerRepository.FindByStudentIdAndCareerIdAsync(
                 command.StudentId, command.CareerId, cancellationToken);
