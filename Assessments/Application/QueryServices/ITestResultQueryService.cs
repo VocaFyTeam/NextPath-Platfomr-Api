@@ -9,5 +9,7 @@ public interface ITestResultQueryService
 
     Task<IEnumerable<TestResult>> Handle(GetTestResultsByStudentIdQuery query, CancellationToken cancellationToken);
 
+    Task<IEnumerable<TestResult>> Handle(GetTestResultsByStudentIdsQuery query, CancellationToken cancellationToken);
+
     Task<TestResult?> Handle(GetTestResultByIdQuery query, CancellationToken cancellationToken);
 }

@@ -48,8 +48,13 @@ public class StudentProfilesController(
             return MonitoringActionResultAssembler.ToForbiddenActionResult(this, _errorLocalizer,
                 _problemDetailsFactory);
 
-        var query = new GetAllHistoricalProfilesQuery(authenticatedId.Value, groupId, studentId);
-        var profiles = await profileQueryService.Handle(query, cancellationToken);
+        // Only students with an ACTIVE link (accepted request) are listed; their profile is opened on demand.
+        var userId = AuthenticatedUserAssembler.GetAuthenticatedUserId(HttpContext)!.Value;
+        var synced = await profileCommandService.Handle(
+            new SyncLinkedStudentProfilesCommand(authenticatedId.Value, userId), cancellationToken);
+        var profiles = synced.Value ?? [];
+        if (groupId.HasValue) profiles = profiles.Where(profile => profile.GroupId?.Value == groupId.Value).ToList();
+        if (studentId.HasValue) profiles = profiles.Where(profile => profile.StudentId.Value == studentId.Value).ToList();
         return Ok(profiles.Select(StudentProfileResourceFromEntityAssembler.ToResourceFromEntity));
     }
 
@@ -65,10 +70,12 @@ public class StudentProfilesController(
         if (authenticatedId is null) return Unauthorized();
 
         var profile = await profileQueryService.Handle(new GetHistoricalProfileByIdQuery(id), cancellationToken);
+        var linked = profile is not null && await AuthenticatedUserAssembler.IsLinkedToStudentAsync(HttpContext,
+            authenticatedId.Value, profile.StudentId.Value);
         return MonitoringActionResultAssembler.ToActionResultFromGetOwnedResult(
             this,
             profile,
-            found => found.IsAssignedTo(authenticatedId.Value),
+            found => linked && found.IsAssignedTo(authenticatedId.Value),
             MonitoringError.HistoricalProfileNotFound,
             _errorLocalizer,
             _problemDetailsFactory,
@@ -117,6 +124,10 @@ public class StudentProfilesController(
     {
         var authenticatedId = await AuthenticatedUserAssembler.GetAuthenticatedPsychologistIdAsync(HttpContext);
         if (authenticatedId is null) return Unauthorized();
+
+        if (await IsUnlinkedProfileAsync(id, authenticatedId.Value, cancellationToken))
+            return MonitoringActionResultAssembler.ToForbiddenActionResult(this, _errorLocalizer,
+                _problemDetailsFactory);
 
         IReadOnlyCollection<EStudentFlag>? flags = null;
         if (resource.Flags is not null)
@@ -173,7 +184,9 @@ public class StudentProfilesController(
         if (authenticatedId is null) return Unauthorized();
 
         var profile = await profileQueryService.Handle(new GetHistoricalProfileByIdQuery(id), cancellationToken);
-        if (profile is not null && !profile.IsAssignedTo(authenticatedId.Value))
+        if (profile is not null && (!profile.IsAssignedTo(authenticatedId.Value) ||
+                                    !await AuthenticatedUserAssembler.IsLinkedToStudentAsync(HttpContext,
+                                        authenticatedId.Value, profile.StudentId.Value)))
             return MonitoringActionResultAssembler.ToForbiddenActionResult(this, _errorLocalizer,
                 _problemDetailsFactory);
 
@@ -189,5 +202,16 @@ public class StudentProfilesController(
             found => Ok(found.Select(InterventionRecommendationResourceFromValueObjectAssembler
                 .ToResourceFromValueObject))
         );
+    }
+
+    /// <summary>The profile exists but its student is no longer linked to the psychologist.</summary>
+    private async Task<bool> IsUnlinkedProfileAsync(int profileId, Guid psychologistId,
+        CancellationToken cancellationToken)
+    {
+        var profile = await profileQueryService.Handle(new GetHistoricalProfileByIdQuery(profileId),
+            cancellationToken);
+        return profile is not null &&
+               !await AuthenticatedUserAssembler.IsLinkedToStudentAsync(HttpContext, psychologistId,
+                   profile.StudentId.Value);
     }
 }

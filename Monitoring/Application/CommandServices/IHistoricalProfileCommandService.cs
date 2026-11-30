@@ -18,4 +18,11 @@ public interface IHistoricalProfileCommandService
     
     Task<Result<IEnumerable<HistoricalProfile>>> Handle(EvaluateInactivityCommand command,
         CancellationToken cancellationToken);
+
+    /// <summary>
+    ///     Opens (or moves) the profile of every student linked to the psychologist and returns only those
+    ///     profiles, so students of other psychologists are never listed.
+    /// </summary>
+    Task<Result<IReadOnlyList<HistoricalProfile>>> Handle(SyncLinkedStudentProfilesCommand command,
+        CancellationToken cancellationToken);
 }

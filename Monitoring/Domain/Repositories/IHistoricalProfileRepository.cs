@@ -11,6 +11,9 @@ public interface IHistoricalProfileRepository : IBaseRepository<HistoricalProfil
 
     Task<HistoricalProfile?> FindByStudentIdAsync(Guid studentId, CancellationToken cancellationToken);
     Task<HistoricalProfile?> FindByStudentIdAsNoTrackingAsync(Guid studentId, CancellationToken cancellationToken);
+    Task<IReadOnlyList<HistoricalProfile>> FindByStudentIdsAsync(IReadOnlyCollection<Guid> studentIds,
+        CancellationToken cancellationToken);
+
     Task<bool> ExistsByStudentIdAsync(Guid studentId, CancellationToken cancellationToken);
     Task<IEnumerable<HistoricalProfile>> FindByPsychologistIdAsNoTrackingAsync(Guid psychologistId, int? groupId,
         Guid? studentId, CancellationToken cancellationToken);

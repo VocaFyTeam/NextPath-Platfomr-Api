@@ -19,6 +19,12 @@ public class TestResultQueryService(ITestResultRepository testResultRepository) 
         return await testResultRepository.FindByStudentIdAsNoTrackingAsync(query.StudentId, cancellationToken);
     }
 
+    public async Task<IEnumerable<TestResult>> Handle(GetTestResultsByStudentIdsQuery query,
+        CancellationToken cancellationToken)
+    {
+        return await testResultRepository.FindByStudentIdsAsNoTrackingAsync(query.StudentIds, cancellationToken);
+    }
+
     public async Task<TestResult?> Handle(GetTestResultByIdQuery query, CancellationToken cancellationToken)
     {
         return await testResultRepository.FindByResultIdAsNoTrackingAsync(query.TestResultId, cancellationToken);

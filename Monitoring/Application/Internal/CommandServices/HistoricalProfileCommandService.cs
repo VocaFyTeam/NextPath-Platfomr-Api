@@ -128,6 +128,34 @@ public class HistoricalProfileCommandService(
         return Result<IEnumerable<HistoricalProfile>>.Success(profiles);
     }
 
+    public async Task<Result<IReadOnlyList<HistoricalProfile>>> Handle(SyncLinkedStudentProfilesCommand command,
+        CancellationToken cancellationToken)
+    {
+        var linkedStudentIds = (await externalIamService.FetchLinkedStudentIdsByPsychologistUserIdAsync(
+            command.PsychologistUserId, cancellationToken)).Distinct().ToList();
+        var profiles = (await profileRepository.FindByStudentIdsAsync(linkedStudentIds, cancellationToken)).ToList();
+
+        var changed = false;
+        foreach (var profile in profiles.Where(profile => !profile.IsAssignedTo(command.PsychologistId)))
+        {
+            profile.ReassignTo(command.PsychologistId);
+            changed = true;
+        }
+
+        var withProfile = profiles.Select(profile => profile.StudentId.Value).ToHashSet();
+        foreach (var studentId in linkedStudentIds.Where(id => !withProfile.Contains(id)))
+        {
+            var profile = new HistoricalProfile(new StudentId(studentId), command.PsychologistId, null, null);
+            await profileRepository.AddAsync(profile, cancellationToken);
+            profiles.Add(profile);
+            changed = true;
+        }
+
+        if (changed) await unitOfWork.CompleteAsync(cancellationToken);
+        return Result<IReadOnlyList<HistoricalProfile>>.Success(
+            profiles.OrderBy(profile => profile.Id.Value).ToList());
+    }
+
     private async Task<(Error Error, MonitoringError Code)?> CheckGroupAsync(StudentGroupId groupId,
         PsychologistId psychologistId, CancellationToken cancellationToken)
     {

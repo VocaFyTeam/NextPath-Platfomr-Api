@@ -42,10 +42,12 @@ public class StudentProfileObservationsController(
 
         var profile = await profileQueryService.Handle(new GetHistoricalProfileByIdQuery(profileId),
             cancellationToken);
+        var linked = profile is not null && await AuthenticatedUserAssembler.IsLinkedToStudentAsync(HttpContext,
+            authenticatedId.Value, profile.StudentId.Value);
         return MonitoringActionResultAssembler.ToActionResultFromGetOwnedResult(
             this,
             profile,
-            found => found.IsAssignedTo(authenticatedId.Value),
+            found => linked && found.IsAssignedTo(authenticatedId.Value),
             MonitoringError.HistoricalProfileNotFound,
             _errorLocalizer,
             _problemDetailsFactory,
@@ -68,6 +70,13 @@ public class StudentProfileObservationsController(
     {
         var authenticatedId = await AuthenticatedUserAssembler.GetAuthenticatedPsychologistIdAsync(HttpContext);
         if (authenticatedId is null) return Unauthorized();
+
+        var profile = await profileQueryService.Handle(new GetHistoricalProfileByIdQuery(profileId),
+            cancellationToken);
+        if (profile is not null && !await AuthenticatedUserAssembler.IsLinkedToStudentAsync(HttpContext,
+                authenticatedId.Value, profile.StudentId.Value))
+            return MonitoringActionResultAssembler.ToForbiddenActionResult(this, _errorLocalizer,
+                _problemDetailsFactory);
 
         var command = RecordProfessionalObservationCommandFromResourceAssembler.ToCommandFromResource(resource,
             profileId, authenticatedId.Value);

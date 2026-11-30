@@ -47,6 +47,17 @@ public class HistoricalProfileRepository(AppDbContext context) : BaseRepository<
             .FirstOrDefaultAsync(profile => profile.StudentId == id, cancellationToken);
     }
     
+    public async Task<IReadOnlyList<HistoricalProfile>> FindByStudentIdsAsync(IReadOnlyCollection<Guid> studentIds,
+        CancellationToken cancellationToken)
+    {
+        if (studentIds.Count == 0) return [];
+        var ids = studentIds.Select(id => new StudentId(id)).ToList();
+        return await Context.Set<HistoricalProfile>()
+            .Where(profile => ids.Contains(profile.StudentId))
+            .OrderBy(profile => profile.Id)
+            .ToListAsync(cancellationToken);
+    }
+
     public async Task<bool> ExistsByStudentIdAsync(Guid studentId, CancellationToken cancellationToken)
     {
         var id = new StudentId(studentId);

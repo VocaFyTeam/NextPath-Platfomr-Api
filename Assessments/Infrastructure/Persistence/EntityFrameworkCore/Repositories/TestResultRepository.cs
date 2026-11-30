@@ -39,6 +39,19 @@ public class TestResultRepository(AppDbContext context) : BaseRepository<TestRes
             .ToListAsync(cancellationToken);
     }
 
+    public async Task<IEnumerable<TestResult>> FindByStudentIdsAsNoTrackingAsync(
+        IReadOnlyCollection<Guid> studentIds, CancellationToken cancellationToken)
+    {
+        if (studentIds.Count == 0) return [];
+        var results = await Context.Set<TestResult>()
+            .AsNoTracking()
+            .AsSplitQuery()
+            .Where(result => studentIds.Contains(result.StudentId))
+            .ToListAsync(cancellationToken);
+        // Sorted in memory: a psychologist has few linked students and it keeps the query provider-agnostic.
+        return results.OrderByDescending(result => result.CreatedAt).ToList();
+    }
+
     public async Task<IEnumerable<TestResult>> ListLatestFirstAsNoTrackingAsync(CancellationToken cancellationToken)
     {
         return await Context.Set<TestResult>()

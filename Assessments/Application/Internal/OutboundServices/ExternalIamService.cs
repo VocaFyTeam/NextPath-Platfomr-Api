@@ -15,6 +15,10 @@ public class ExternalIamService(IIamContextFacade iamContextFacade)
         return new AssessmentRequester(null, studentId == Guid.Empty ? null : studentId);
     }
 
+    public async Task<IReadOnlyList<Guid>> FetchLinkedStudentIdsByPsychologistUserId(Guid psychologistUserId,
+        CancellationToken cancellationToken) =>
+        await iamContextFacade.FetchLinkedStudentIdsByPsychologistUserId(psychologistUserId, cancellationToken);
+
     public async Task<bool> HasActiveAssignment(Guid psychologistId, Guid studentId,
         CancellationToken cancellationToken) =>
         await iamContextFacade.HasActiveAssignment(psychologistId, studentId, cancellationToken);

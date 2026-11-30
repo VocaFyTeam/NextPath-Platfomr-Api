@@ -8,4 +8,8 @@ public interface IExternalIamService
     Task<bool> ExistsStudentByIdAsync(Guid studentId, CancellationToken cancellationToken);
 
     Task<bool> ExistsPsychologistByIdAsync(Guid psychologistId, CancellationToken cancellationToken);
+
+    /// <summary>Students with an ACTIVE assignment (accepted link request) to the psychologist of that IAM user.</summary>
+    Task<IReadOnlyList<Guid>> FetchLinkedStudentIdsByPsychologistUserIdAsync(Guid psychologistUserId,
+        CancellationToken cancellationToken);
 }

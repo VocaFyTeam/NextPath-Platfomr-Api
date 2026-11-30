@@ -11,5 +11,8 @@ public interface ITestResultRepository : IBaseRepository<TestResult>
 
     Task<IEnumerable<TestResult>> FindByStudentIdAsNoTrackingAsync(Guid studentId, CancellationToken cancellationToken);
 
+    Task<IEnumerable<TestResult>> FindByStudentIdsAsNoTrackingAsync(IReadOnlyCollection<Guid> studentIds,
+        CancellationToken cancellationToken);
+
     Task<IEnumerable<TestResult>> ListLatestFirstAsNoTrackingAsync(CancellationToken cancellationToken);
 }

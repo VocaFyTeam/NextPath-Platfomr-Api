@@ -75,6 +75,19 @@ public partial class HistoricalProfile : AggregateRoot
     {
         GroupId = groupId;
     }
+
+    /// <summary>
+    ///     The student linked to another psychologist: the profile follows the student. The group is cleared
+    ///     because groups belong to the previous psychologist.
+    /// </summary>
+    public void ReassignTo(PsychologistId psychologistId)
+    {
+        if (psychologistId.Value == Guid.Empty)
+            throw new ArgumentException("The id cannot be empty.", nameof(psychologistId));
+        if (AssignedPsychologistId == psychologistId) return;
+        AssignedPsychologistId = psychologistId;
+        GroupId = null;
+    }
     
     public ProfessionalObservation RecordObservation(PsychologistId psychologistId, string observationText,
         string? agreements, DateTimeOffset? sessionDate)
