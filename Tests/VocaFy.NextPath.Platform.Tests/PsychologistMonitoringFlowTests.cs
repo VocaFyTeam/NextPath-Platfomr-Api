@@ -138,6 +138,104 @@ public sealed class PsychologistMonitoringFlowTests : IDisposable
                 Student(_linkedStudentUser))).ToListAsync());
     }
 
+    /// <summary>
+    ///     "Grupos y alumnos": create group -> assign (profile opened with the group, as the web app does when
+    ///     the student has no profile yet) -> reload -> move to another group -> reload -> remove -> reload.
+    /// </summary>
+    [Fact]
+    public async Task Group_assignment_is_saved_changed_and_removed_and_survives_a_reload()
+    {
+        var psychologistId = Psychologist(_psychologistUser);
+        var groupA = await CreateGroupAsync("Grupo A", psychologistId);
+        var groupB = await CreateGroupAsync("Grupo B", psychologistId);
+
+        int profileId;
+        await using (var context = _database.NewContext())
+        {
+            var opened = await ProfileService(context).Handle(new CreateHistoricalProfileCommand(
+                Student(_linkedStudentUser), psychologistId, groupA, string.Empty), default);
+            Assert.True(opened.IsSuccess, opened.Message);
+            profileId = opened.Value!.Id.Value;
+        }
+        Assert.Equal(groupA, (await ReloadProfileAsync(profileId)).GroupId?.Value);
+        // The list the page loads keeps the same single profile with its group.
+        Assert.Equal(groupA, Assert.Single(await SyncAsync(_psychologistUser)).GroupId?.Value);
+
+        await UpdateAsync(new UpdateHistoricalProfileCommand(profileId, psychologistId, null, null, groupB));
+        Assert.Equal(groupB, (await ReloadProfileAsync(profileId)).GroupId?.Value);
+
+        await UpdateAsync(new UpdateHistoricalProfileCommand(profileId, psychologistId, null, null, null, true));
+        Assert.Null((await ReloadProfileAsync(profileId)).GroupId);
+
+        // Only the group membership changed: still one profile for the student.
+        await using var check = _database.NewContext();
+        Assert.Equal(1, await check.Set<HistoricalProfile>().CountAsync());
+    }
+
+    [Fact]
+    public async Task Psychologist_only_assigns_own_students_to_own_groups()
+    {
+        var psychologistId = Psychologist(_psychologistUser);
+        var ownGroup = await CreateGroupAsync("Grupo A", psychologistId);
+        var foreignGroup = await CreateGroupAsync("Grupo X", Psychologist(_otherPsychologistUser));
+
+        await using var context = _database.NewContext();
+        var service = ProfileService(context);
+
+        // Student linked to another psychologist.
+        var foreignStudent = await service.Handle(new CreateHistoricalProfileCommand(Student(_otherStudentUser),
+            psychologistId, ownGroup, string.Empty), default);
+        Assert.Equal(Monitoring.Domain.Model.MonitoringError.PsychologistNotAuthorized, foreignStudent.Error);
+
+        // Own student into a group of another psychologist.
+        var intoForeignGroup = await service.Handle(new CreateHistoricalProfileCommand(Student(_linkedStudentUser),
+            psychologistId, foreignGroup, string.Empty), default);
+        Assert.Equal(Monitoring.Domain.Model.MonitoringError.PsychologistNotAuthorized, intoForeignGroup.Error);
+
+        var profile = Assert.Single(await SyncAsync(_psychologistUser));
+        var moveToForeign = await service.Handle(new UpdateHistoricalProfileCommand(profile.Id.Value, psychologistId,
+            null, null, foreignGroup), default);
+        var otherPsychologistEdits = await service.Handle(new UpdateHistoricalProfileCommand(profile.Id.Value,
+            Psychologist(_otherPsychologistUser), null, null, null, true), default);
+        var ambiguous = await service.Handle(new UpdateHistoricalProfileCommand(profile.Id.Value, psychologistId,
+            null, null, ownGroup, true), default);
+
+        Assert.Equal(Monitoring.Domain.Model.MonitoringError.PsychologistNotAuthorized, moveToForeign.Error);
+        Assert.Equal(Monitoring.Domain.Model.MonitoringError.PsychologistNotAuthorized, otherPsychologistEdits.Error);
+        Assert.Equal(Monitoring.Domain.Model.MonitoringError.InvalidStudentGroup, ambiguous.Error);
+        Assert.Null((await ReloadProfileAsync(profile.Id.Value)).GroupId);
+        Assert.DoesNotContain(await check(), p => p.StudentId.Value == Student(_otherStudentUser));
+
+        async Task<List<HistoricalProfile>> check()
+        {
+            await using var reload = _database.NewContext();
+            return await reload.Set<HistoricalProfile>().ToListAsync();
+        }
+    }
+
+    private async Task<int> CreateGroupAsync(string name, Guid psychologistId)
+    {
+        await using var context = _database.NewContext();
+        var created = await new StudentGroupCommandService(new StudentGroupRepository(context), new UnitOfWork(context))
+            .Handle(new CreateStudentGroupCommand(name, string.Empty, psychologistId), default);
+        Assert.True(created.IsSuccess, created.Message);
+        return created.Value!.Id.Value;
+    }
+
+    private async Task UpdateAsync(UpdateHistoricalProfileCommand command)
+    {
+        await using var context = _database.NewContext();
+        var result = await ProfileService(context).Handle(command, default);
+        Assert.True(result.IsSuccess, result.Message);
+    }
+
+    private async Task<HistoricalProfile> ReloadProfileAsync(int profileId)
+    {
+        await using var context = _database.NewContext();
+        return (await new HistoricalProfileQueryService(new HistoricalProfileRepository(context))
+            .Handle(new GetHistoricalProfileByIdQuery(profileId), default))!;
+    }
+
     [Fact]
     public async Task Psychologist_cannot_read_results_of_students_linked_to_someone_else()
     {

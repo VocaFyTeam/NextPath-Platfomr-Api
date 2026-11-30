@@ -11,6 +11,6 @@ public static class UpdateHistoricalProfileCommandFromResourceAssembler
     {
         ArgumentNullException.ThrowIfNull(resource);
         return new UpdateHistoricalProfileCommand(historicalProfileId, psychologistId, resource.Observation, flags,
-            resource.GroupId);
+            resource.GroupId, resource.RemoveFromGroup ?? false);
     }
 }

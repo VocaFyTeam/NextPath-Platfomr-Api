@@ -28,6 +28,12 @@ public class HistoricalProfileCommandService(
             !await externalIamService.ExistsPsychologistByIdAsync(command.PsychologistId, cancellationToken))
             return Result<HistoricalProfile>.Failure(MonitoringErrors.UserNotFound, MonitoringError.UserNotFound);
 
+        // A psychologist only opens the profile of a student linked to them (accepted request, active link).
+        if (!await externalIamService.HasActiveAssignmentAsync(command.PsychologistId, command.StudentId,
+                cancellationToken))
+            return Result<HistoricalProfile>.Failure(MonitoringErrors.PsychologistNotAuthorized,
+                MonitoringError.PsychologistNotAuthorized);
+
         if (await profileRepository.ExistsByStudentIdAsync(command.StudentId, cancellationToken))
             return Result<HistoricalProfile>.Failure(
                 MonitoringErrors.HistoricalProfileAlreadyExistsForStudent(command.StudentId),
@@ -54,9 +60,15 @@ public class HistoricalProfileCommandService(
             return Result<HistoricalProfile>.Failure(MonitoringErrors.HistoricalProfileNotFound,
                 MonitoringError.HistoricalProfileNotFound);
 
-        if (!profile.IsAssignedTo(command.PsychologistId))
+        if (!profile.IsAssignedTo(command.PsychologistId) ||
+            !await externalIamService.HasActiveAssignmentAsync(command.PsychologistId, profile.StudentId,
+                cancellationToken))
             return Result<HistoricalProfile>.Failure(MonitoringErrors.PsychologistNotAuthorized,
                 MonitoringError.PsychologistNotAuthorized);
+
+        if (command.RemoveFromGroup && command.GroupId is not null)
+            return Result<HistoricalProfile>.Failure(MonitoringErrors.InvalidStudentGroup,
+                MonitoringError.InvalidStudentGroup);
 
         if (command.Observation is not null)
         {
@@ -74,6 +86,8 @@ public class HistoricalProfileCommandService(
                 return Result<HistoricalProfile>.Failure(failure.Error, failure.Code);
             profile.AssignToGroup(groupId);
         }
+
+        if (command.RemoveFromGroup) profile.RemoveFromGroup();
 
         await unitOfWork.CompleteAsync(cancellationToken);
         return Result<HistoricalProfile>.Success(profile);

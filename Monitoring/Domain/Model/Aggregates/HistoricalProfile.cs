@@ -76,6 +76,11 @@ public partial class HistoricalProfile : AggregateRoot
         GroupId = groupId;
     }
 
+    public void RemoveFromGroup()
+    {
+        GroupId = null;
+    }
+
     /// <summary>
     ///     The student linked to another psychologist: the profile follows the student. The group is cleared
     ///     because groups belong to the previous psychologist.

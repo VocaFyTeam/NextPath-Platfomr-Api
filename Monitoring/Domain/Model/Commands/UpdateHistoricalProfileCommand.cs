@@ -7,12 +7,13 @@ public record UpdateHistoricalProfileCommand(
     PsychologistId PsychologistId,
     string? Observation,
     IReadOnlyCollection<EStudentFlag>? Flags,
-    StudentGroupId? GroupId)
+    StudentGroupId? GroupId,
+    bool RemoveFromGroup = false)
 {
     public UpdateHistoricalProfileCommand(int historicalProfileId, Guid psychologistId, string? observation,
-        IReadOnlyCollection<EStudentFlag>? flags, int? groupId)
+        IReadOnlyCollection<EStudentFlag>? flags, int? groupId, bool removeFromGroup = false)
         : this(new HistoricalProfileId(historicalProfileId), new PsychologistId(psychologistId), observation, flags,
-            groupId.HasValue ? new StudentGroupId(groupId.Value) : null)
+            groupId.HasValue ? new StudentGroupId(groupId.Value) : null, removeFromGroup)
     {
     }
 }
