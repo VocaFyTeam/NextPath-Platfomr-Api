@@ -11,16 +11,14 @@ using VocaFy.NextPath.Platform.Assessments.Domain.Model.Commands;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.Queries;
 using VocaFy.NextPath.Platform.Assessments.Domain.Model.ValueObjects;
 using VocaFy.NextPath.Platform.Assessments.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
+using VocaFy.NextPath.Platform.Assessments.Interfaces.Rest.Resources;
+using VocaFy.NextPath.Platform.Assessments.Interfaces.Rest.Transform;
 using VocaFy.NextPath.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Configuration;
 using VocaFy.NextPath.Platform.Shared.Infrastructure.Persistence.EntityFrameworkCore.Repositories;
 using static VocaFy.NextPath.Platform.Tests.Assessments.TestData;
 
 namespace VocaFy.NextPath.Platform.Tests.Assessments;
 
-/// <summary>
-///     End-to-end application flow over the real EF Core model (SQLite in memory): start attempt, generate,
-///     validate, retry, fallback, persist the version, answer it and score it with the NextPath rules.
-/// </summary>
 public sealed class AssessmentFlowTests : IDisposable
 {
     private readonly Database _database = new();
@@ -238,6 +236,65 @@ public sealed class AssessmentFlowTests : IDisposable
 
         Assert.True(result.Success);
         Assert.Null(result.Value!.AssessmentVersionId);
+    }
+
+    /// <summary>
+    ///     Regression: the web app sent catalog career ids as "1", "2"... and model binding rejected the body with
+    ///     400. It now sends them in the Guid form of the seed ("00000000-0000-0000-0000-000000000001").
+    /// </summary>
+    [Fact]
+    public async Task Web_payload_with_six_answers_and_career_matches_is_saved_and_queryable_by_student()
+    {
+        // Six-question catalog test, as answered in the web app.
+        var sixQuestions = Enumerable.Range(1, 6).Select(order => new TestQuestionData(order, ETestType.Choice,
+            $"Pregunta {order}", null, null,
+        [
+            new QuestionOptionData("o1", "Pintar un mural", EAffinityDimension.Artistic),
+            new QuestionOptionData("o2", "Ayudar a un amigo", EAffinityDimension.Social)
+        ])).ToList();
+        var test = await _database.SeedTestAsync(ChoiceTestCommand("Test de 6 preguntas") with
+        {
+            Questions = sixQuestions
+        });
+        _options.Enabled = false;
+        var set = await StartAsync(test.Id.Value);
+        Assert.Equal(6, set.Questions.Count);
+
+        var web = new System.Text.Json.JsonSerializerOptions(System.Text.Json.JsonSerializerDefaults.Web);
+        object Body(object careerId) => new
+        {
+            studentId = _studentId.ToString(), testId = test.Id.Value.ToString(), date = "2026-11-29",
+            version = "2.0", status = "completed", summary = "Perfil SAI",
+            scores = new { artistic = 20, social = 100, investigative = 20, enterprising = 20, conventional = 20 },
+            careerMatches = new[] { new { careerId, compatibility = 91 } },
+            answers = set.Questions.ToDictionary(q => q.Id.Value.ToString(), q => q.Options.First().Code),
+            assessmentVersionId = set.Version.Id.Value.ToString()
+        };
+
+        Assert.Throws<System.Text.Json.JsonException>(() =>
+            System.Text.Json.JsonSerializer.Deserialize<SubmitTestResultResource>(
+                System.Text.Json.JsonSerializer.Serialize(Body("1"), web), web));
+
+        var resource = System.Text.Json.JsonSerializer.Deserialize<SubmitTestResultResource>(
+            System.Text.Json.JsonSerializer.Serialize(Body("00000000-0000-0000-0000-000000000001"), web), web)!;
+        var submitted = await SubmitAsync(SubmitTestResultCommandFromResourceAssembler.ToCommandFromResource(resource));
+        Assert.True(submitted.Success);
+
+        await using var context = Context();
+        var stored = Assert.Single(await context.Set<TestResult>().Where(r => r.StudentId == _studentId).ToListAsync());
+        var byId = await new TestResultQueryService(new TestResultRepository(context))
+            .Handle(new GetTestResultByIdQuery(submitted.Value!.Id.Value), default);
+        Assert.Equal(_studentId, byId!.StudentId);
+        Assert.True(stored.IsCompleted);
+        Assert.Equal(6, stored.Answers.Count);
+        Assert.False(string.IsNullOrEmpty(stored.Scores.HollandCode));
+
+        var output = TestResultResourceFromEntityAssembler.ToResourceFromEntity(stored);
+        Assert.Equal(_studentId, output.StudentId);
+        Assert.Equal(6, output.Answers.Count);
+        var match = Assert.Single(output.CareerMatches);
+        Assert.Equal(Guid.Parse("00000000-0000-0000-0000-000000000001"), match.CareerId);
+        Assert.Equal(91, match.Compatibility);
     }
 
     private sealed class FakeQuestionGenerator : IQuestionGenerator
